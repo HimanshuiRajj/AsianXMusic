@@ -15,6 +15,13 @@ class Utilities:
     def __init__(self):
         pass
 
+    async def send_photo(self, message, photo: str, text: str, markup=None):
+        """Photo ke saath bhejo; photo band ho ya fail ho to sirf text."""
+        try:
+            return await message.reply_photo(photo, caption=text, reply_markup=markup, quote=True)
+        except Exception:
+            return await message.reply_text(text, reply_markup=markup, quote=True)
+
     def esc(self, text) -> str:
         """Gaane / chat ke naam mein < > & ho to message na toote."""
         return html.escape(str(text or ""), quote=False)

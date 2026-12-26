@@ -13,16 +13,14 @@ from pyrogram import __version__, filters, types
 from pytgcalls import __version__ as pytgver
 
 from asian import app, config, db, lang, userbot
+from asian.helpers import utils
 from asian.plugins import all_modules
 
 
-@app.on_message(filters.command(["stats", "gstats", "globalstats"]) & filters.group & ~app.bl_users)
+@app.on_message(filters.command(["stats", "gstats", "globalstats"]) & ~app.bl_users)
 @lang.language()
 async def _stats(_, m: types.Message):
-    sent = await m.reply_photo(
-        photo=config.PING_IMG,
-        caption=m.lang["stats_fetching"],
-    )
+    sent = await utils.send_photo(m, config.STATS_IMG, m.lang["stats_fetching"])
 
     pid = os.getpid()
     _utext = m.lang["stats_user"].format(
@@ -51,4 +49,4 @@ async def _stats(_, m: types.Message):
             __version__,
             pytgver,
         )
-    await sent.edit_caption(_utext)
+    await sent.edit_text(_utext)

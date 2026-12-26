@@ -18,15 +18,19 @@ SYMBOLS = {
     "more_settings": "≡", "play_mode": "◈", "cmd_delete": "⌫", "paused": "‖", "playing": "▷",
     "replayed": "↻", "skipped": "»", "stopped": "▢",
 }
-# (callback, title key, symbol) - ek page par 6
-HELP_PAGES = [
-    ("play", "help_5", "▷"), ("queue", "help_6", "≣"), ("admins", "help_0", "♛"),
-    ("auth", "help_1", "✔"), ("new", "help_12", "❉"), ("extra", "help_9", "✦"),
-    ("manager", "help_13", "❖"), ("utility", "help_14", "⌘"), ("channel", "help_11", "◎"),
-    ("lang", "help_3", "⊕"), ("ping", "help_4", "◉"), ("stats", "help_7", "▤"),
-    ("blist", "help_2", "⊘"), ("sudo", "help_8", "✪"), ("owner", "help_10", "♚"),
-]
-PER_PAGE = 6
+# (callback, title key, symbol) - menu ke 2 part
+HELP_PARTS = {
+    "♫ Music": [
+        ("play", "help_5", "▷"), ("queue", "help_6", "≣"), ("new", "help_12", "❉"),
+        ("extra", "help_9", "✦"), ("channel", "help_11", "◎"), ("utility", "help_14", "⌘"),
+        ("lang", "help_3", "⊕"), ("ping", "help_4", "◉"),
+    ],
+    "⚙ Manage": [
+        ("admins", "help_0", "♛"), ("auth", "help_1", "✔"), ("manager", "help_13", "❖"),
+        ("blist", "help_2", "⊘"), ("stats", "help_7", "▤"), ("sudo", "help_8", "✪"),
+        ("owner", "help_10", "♚"),
+    ],
+}
 
 
 def label(strings: dict, key: str, symbol: str = None) -> str:
@@ -79,29 +83,32 @@ class Inline:
         return self.ikm(keyboard)
 
     def help_markup(
-        self, _lang: dict, back: str = None, sudo: bool = False, page: int = 0
+        self, _lang: dict, back: str = None, sudo: bool = False, page: int = 0, owner: bool = False
     ) -> types.InlineKeyboardMarkup:
-        # sudo/owner wale page aam users ko mat dikhao
-        items = [i for i in HELP_PAGES if sudo or i[0] not in ("sudo", "owner")]
-        pages = (len(items) + PER_PAGE - 1) // PER_PAGE
+        # sudo button sirf sudo ko, owner button sirf owner ko
+        hidden = {name for name, ok in (("sudo", sudo), ("owner", owner)) if not ok}
+        parts = list(HELP_PARTS.values())
         if back:
-            current = next((n // PER_PAGE for n, i in enumerate(items) if i[0] == back), 0)
+            current = next((n for n, items in enumerate(parts) if any(i[0] == back for i in items)), 0)
             return self.ikm([[
                 self.btn(label(_lang, "back"), "PRIMARY", callback_data=f"help back {current}"),
                 self.btn(label(_lang, "close"), "DANGER", callback_data="help close"),
             ]])
 
-        page %= pages
+        page %= len(parts)
+        tabs = [
+            self.btn(
+                f"{'●' if n == page else '○'} {title}", "PRIMARY" if n == page else None,
+                callback_data=f"help page {n}",
+            )
+            for n, title in enumerate(HELP_PARTS)
+        ]
         buttons = [
             self.btn(label(_lang, key, symbol), "SUCCESS" if cb == "new" else None, callback_data=f"help {cb}")
-            for cb, key, symbol in items[page * PER_PAGE: (page + 1) * PER_PAGE]
+            for cb, key, symbol in parts[page]
+            if cb not in hidden
         ]
-        rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
-        rows.append([
-            self.ikb(text="« Back", callback_data=f"help page {(page - 1) % pages}"),
-            self.ikb(text=f"{page + 1} / {pages}", callback_data=f"help page {page}"),
-            self.ikb(text="Next »", callback_data=f"help page {(page + 1) % pages}"),
-        ])
+        rows = [tabs] + [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
         rows.append([self.btn(label(_lang, "close"), "DANGER", callback_data="help close")])
         return self.ikm(rows)
 

@@ -67,10 +67,13 @@ class Config:
         # auto-leave in chat IDs ko chhod dega
         self.KEEP_CHATS = [int(x) for x in (getenv("KEEP_CHATS") or "").split()]
 
-        local = "asian/assets/default.png"
-        self.DEFAULT_THUMB = getenv("DEFAULT_THUMB") or local
-        self.PING_IMG = getenv("PING_IMG") or "asian/assets/ping.png"
-        self.START_IMG = getenv("START_IMG") or "asian/assets/start.mp4"
+        # har screen ki alag image; env se URL dekar badal sakte hain
+        for key, file in (
+            ("DEFAULT_THUMB", "default"), ("PING_IMG", "ping"), ("START_IMG", "start"),
+            ("START_GROUP_IMG", "start_group"), ("HELP_IMG", "help"), ("STATS_IMG", "stats"),
+            ("MOOD_IMG", "mood"), ("PLAYLIST_IMG", "playlist"),
+        ):
+            setattr(self, key, getenv(key) or f"asian/assets/{file}.jpg")
         self.START_ANIMATION = _bool("START_ANIMATION", True)
         self.START_ANIMATED = self.START_IMG.split("?")[0].lower().endswith((".mp4", ".gif"))
 

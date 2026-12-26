@@ -7,7 +7,7 @@ import shutil
 from pyrogram import enums, filters, raw, types
 
 from asian import app, config, db, lang, queue, vc, yt
-from asian.helpers import buttons, can_manage_vc
+from asian.helpers import buttons, can_manage_vc, utils
 from asian.helpers._play import ensure_assistant
 from asian.helpers._player import enqueue
 
@@ -28,7 +28,7 @@ MOODS = {
 async def _mood(_, m: types.Message):
     if m.chat.type != enums.ChatType.SUPERGROUP:
         return await m.reply_text(m.lang["play_chat_invalid"])
-    await m.reply_text(m.lang["mood_pick"], reply_markup=buttons.mood_markup(MOODS, m.from_user.id))
+    await utils.send_photo(m, config.MOOD_IMG, m.lang["mood_pick"], buttons.mood_markup(MOODS, m.from_user.id))
 
 
 @app.on_callback_query(filters.regex(r"^mood ") & ~app.bl_users)

@@ -7,7 +7,7 @@ import aiohttp
 from pyrogram import enums, filters, types
 
 from asian import app, config, db, lang, logger, queue, yt
-from asian.helpers import Track
+from asian.helpers import Track, utils
 from asian.helpers._play import ensure_assistant
 from asian.helpers._player import enqueue
 
@@ -49,7 +49,11 @@ async def _playlist(_, m: types.Message):
         await m.reply_photo(image, reply_markup=_menu(m.from_user.id))
         os.remove(image)
         return
-    await m.reply_text(f"<blockquote expandable>{text}</blockquote>", reply_markup=_menu(m.from_user.id))
+    body = f"<blockquote expandable>{text}</blockquote>"
+    # photo caption ki limit 1024 hai; lambi list sirf text mein
+    if len("\n".join(lines).encode("utf-16-le")) // 2 <= 1024:
+        return await utils.send_photo(m, config.PLAYLIST_IMG, body, _menu(m.from_user.id))
+    await m.reply_text(body, reply_markup=_menu(m.from_user.id))
 
 
 async def _delete_markup(user_id: int) -> types.InlineKeyboardMarkup:

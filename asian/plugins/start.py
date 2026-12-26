@@ -14,10 +14,10 @@ from asian.helpers import buttons, utils
 @app.on_message(filters.command(["help"]) & filters.private & ~app.bl_users)
 @lang.language()
 async def _help(_, m: types.Message):
-    await m.reply_text(
-        text=m.lang["help_menu"],
-        reply_markup=buttons.help_markup(m.lang, sudo=bool(m.from_user) and m.from_user.id in app.sudoers),
-        quote=True,
+    uid = m.from_user.id if m.from_user else 0
+    await utils.send_photo(
+        m, config.HELP_IMG, m.lang["help_menu"],
+        buttons.help_markup(m.lang, sudo=uid in app.sudoers, owner=uid in app.owner),
     )
 
 
@@ -50,8 +50,8 @@ async def _intro(message: types.Message) -> None:
 
 
 async def _send_start(message: types.Message, text: str, key, private: bool) -> None:
-    media = config.START_IMG
-    animated = config.START_ANIMATED
+    media = config.START_IMG if private else config.START_GROUP_IMG
+    animated = private and config.START_ANIMATED
     send = message.reply_animation if animated else message.reply_photo
     try:
         sent = await send(_file_ids.get(media, media), caption=text, reply_markup=key, quote=not private)

@@ -123,12 +123,13 @@ async def _help(_, query: types.CallbackQuery):
         return await query.answer(url=f"https://t.me/{app.username}?start=help")
 
     sudo = query.from_user.id in app.sudoers
+    owner = query.from_user.id in app.owner
     if data[1] in ("back", "page"):
         page = int(data[2]) if len(data) > 2 and data[2].isdigit() else 0
         await query.answer()
         return await query.edit_message_text(
             text=query.lang["help_menu"],
-            reply_markup=buttons.help_markup(query.lang, sudo=sudo, page=page),
+            reply_markup=buttons.help_markup(query.lang, sudo=sudo, owner=owner, page=page),
         )
     elif data[1] == "close":
         try:
@@ -137,11 +138,15 @@ async def _help(_, query: types.CallbackQuery):
         except Exception:
             return
 
-    if data[1] in ("sudo", "owner") and query.from_user.id not in app.sudoers:
+    if (data[1] == "sudo" and not sudo) or (data[1] == "owner" and not owner):
         return await query.answer(query.lang["not_yours"], show_alert=True)
 
+    text = query.lang[f"help_{data[1]}"]
+    # bold/italic font mein text photo caption ki 1024 limit se bada ho jata hai
+    if len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
+        text = lang.plain_en[f"help_{data[1]}"]
     await query.edit_message_text(
-        text=query.lang[f"help_{data[1]}"],
+        text=text,
         reply_markup=buttons.help_markup(query.lang, back=data[1], sudo=sudo),
     )
 

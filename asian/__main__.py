@@ -48,8 +48,10 @@ PRIVATE = {
 }
 SUDO = {
     "stats": "📊 Stats", "activevc": "📞 Active calls", "broadcast": "📣 Broadcast",
-    "maintenance": "🛠 Maintenance on/off",
-    "ui": "❖ UI manager (owner)", "logmanager": "≣ Log manager (owner)", "groups": "◉ Group status (owner)", "logs": "📄 Log file", "restart": "🔄 Restart",
+    "maintenance": "🛠 Maintenance on/off", "logs": "📄 Log file", "restart": "🔄 Restart",
+}
+OWNER = {
+    "ui": "❖ UI manager", "logmanager": "≣ Log manager", "groups": "◉ Group status",
 }
 
 
@@ -59,7 +61,10 @@ async def set_commands():
         (PRIVATE, types.BotCommandScopeAllPrivateChats()),
         (MEMBER, types.BotCommandScopeAllGroupChats()),
         ({**MEMBER, **ADMIN}, types.BotCommandScopeAllChatAdministrators()),
-        *(({**PRIVATE, **SUDO}, types.BotCommandScopeChat(owner)) for owner in config.OWNER_ID),
+        *(
+            ({**PRIVATE, **SUDO, **(OWNER if user in config.OWNER_ID else {})}, types.BotCommandScopeChat(user))
+            for user in app.sudoers
+        ),
     ]
     for commands, scope in scopes:
         try:
