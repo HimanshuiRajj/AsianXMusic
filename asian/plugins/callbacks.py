@@ -40,42 +40,29 @@ async def _controls(_, query: types.CallbackQuery):
     if action == "status":
         return await query.answer()
 
+    # ek query ko sirf ek baar answer kar sakte hain, isliye pehle state check
+    if action == "pause" and not await db.playing(chat_id):
+        return await query.answer(query.lang["play_already_paused"], show_alert=True)
+    if action == "resume" and await db.playing(chat_id):
+        return await query.answer(query.lang["play_not_paused"], show_alert=True)
+
     try:
-        await query.answer(query.lang["processing"], show_alert=True)
+        await query.answer(query.lang["processing"])
     except errors.QueryIdInvalid:
-        try:
-            await query.message.delete()
-        except Exception:
-            pass
         return
 
-    if action == "pause":
-        if not await db.playing(chat_id):
-            return await query.answer(
-                query.lang["play_already_paused"], show_alert=True
-            )
-        await vc.pause(chat_id)
+    status = None
+    if action in ("pause", "resume"):
+        paused = action == "pause"
+        await (vc.pause if paused else vc.resume)(chat_id)
         if qaction:
             return await query.edit_message_reply_markup(
-                reply_markup=buttons.queue_markup(chat_id, query.lang["paused"], False)
+                reply_markup=buttons.queue_markup(
+                    chat_id, query.lang["paused" if paused else "playing"], not paused
+                )
             )
-        status = query.lang["paused"]
-        reply = query.lang["play_paused"].format(user)
-
-    elif action == "resume":
-        if await db.playing(chat_id):
-            return await query.answer(query.lang["play_not_paused"], show_alert=True)
-        await vc.resume(chat_id)
-        if qaction:
-            return await query.edit_message_reply_markup(
-                reply_markup=buttons.queue_markup(chat_id, query.lang["playing"], True)
-            )
-        reply = query.lang["play_resumed"].format(user)
-
-    elif action == "skip":
-        await vc.play_next(chat_id)
-        status = query.lang["skipped"]
-        reply = query.lang["play_skipped"].format(user)
+        status = query.lang["paused"] if paused else None
+        reply = query.lang["play_paused" if paused else "play_resumed"].format(user)
 
     elif action == "force":
         pos, media = queue.check_item(chat_id, args[3])
@@ -98,34 +85,31 @@ async def _controls(_, query: types.CallbackQuery):
         media.message_id = msg.id
         return await vc.play_media(chat_id, msg, media)
 
-    elif action == "replay":
-        media = queue.get_current(chat_id)
-        media.user = user
-        await vc.replay(chat_id)
-        status = query.lang["replayed"]
-        reply = query.lang["play_replayed"].format(user)
+    elif action in ("skip", "replay", "stop"):
+        if action == "skip":
+            await vc.skip(chat_id)
+        elif action == "replay":
+            queue.get_current(chat_id).user = user
+            await vc.replay(chat_id)
+        else:
+            await vc.stop(chat_id)
+        key = {"skip": "play_skipped", "replay": "play_replayed", "stop": "play_stopped"}[action]
+        try:
+            await query.message.reply_text(query.lang[key].format(user), quote=False)
+            await query.message.delete()
+        except Exception:
+            pass
+        return
 
-    elif action == "stop":
-        await vc.stop(chat_id)
-        status = query.lang["stopped"]
-        reply = query.lang["play_stopped"].format(user)
+    else:
+        return
 
     try:
-        if action in ["skip", "replay", "stop"]:
-            await query.message.reply_text(reply, quote=False)
-            await query.message.delete()
-        else:
-            mtext = re.sub(
-                r"\n\n<blockquote>.*?</blockquote>",
-                "",
-                query.message.caption.html or query.message.text.html,
-                flags=re.DOTALL,
-            )
-            keyboard = buttons.controls(
-                chat_id, status=status if action != "resume" else None
-            )
+        body = query.message.caption or query.message.text
+        mtext = re.sub(r"\n\n<blockquote>.*?</blockquote>", "", body.html, flags=re.DOTALL)
         await query.edit_message_text(
-            f"{mtext}\n\n<blockquote>{reply}</blockquote>", reply_markup=keyboard
+            f"{mtext}\n\n<blockquote>{reply}</blockquote>",
+            reply_markup=buttons.controls(chat_id, status=status),
         )
     except Exception:
         pass
@@ -162,7 +146,7 @@ async def _settings_cb(_, query: types.CallbackQuery):
     cmd = query.data.split()
     if len(cmd) == 1:
         return await query.answer()
-    await query.answer(query.lang["processing"], show_alert=True)
+    await query.answer(query.lang["processing"])
 
     chat_id = query.message.chat.id
     _admin = await db.get_play_mode(chat_id)

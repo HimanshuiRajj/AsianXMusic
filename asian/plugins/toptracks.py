@@ -1,3 +1,5 @@
+import html
+
 from pyrogram import enums, filters, types
 
 from asian import app, db, lang
@@ -37,5 +39,5 @@ async def _top_cb(_, query: types.CallbackQuery):
             for tid, t in top
             if not await db.get_play_mode(chat.id)
         ]
-    text = "\n".join(f"<b>{i}.</b> {t['title']} - {t['count']}x" for i, (_, t) in enumerate(top, 1))
+    text = "\n".join(f"<b>{i}.</b> {html.escape(t['title'])} - {t['count']}x" for i, (_, t) in enumerate(top, 1))
     await query.edit_message_text(text, reply_markup=types.InlineKeyboardMarkup([*rows, _tabs()]))

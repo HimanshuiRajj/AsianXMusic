@@ -3,6 +3,7 @@
 # This file is part of AsianXMusic (based on AnonXMusic)
 
 
+import html
 import re
 
 from pyrogram import enums, types
@@ -13,6 +14,16 @@ from asian import app
 class Utilities:
     def __init__(self):
         pass
+
+    def esc(self, text) -> str:
+        """Gaane / chat ke naam mein < > & ho to message na toote."""
+        return html.escape(str(text or ""), quote=False)
+
+    def bar(self, played: int, total: int, length: int = 12) -> str:
+        if not total:
+            return "●" + "━" * (length - 1)
+        pos = max(0, min(int(played / total * length), length - 1))
+        return "━" * pos + "●" + "─" * (length - pos - 1)
 
     def format_duration(self, seconds: int) -> str:
         h, rem = divmod(int(seconds), 3600)
@@ -102,11 +113,11 @@ class Utilities:
         _text = m.lang["play_log"].format(
             app.name,
             m.chat.id,
-            m.chat.title,
+            self.esc(m.chat.title),
             m.from_user.id,
             m.from_user.mention,
             link,
-            title,
+            self.esc(title),
             duration,
         )
         await app.send_message(chat_id=app.logger, text=_text)
@@ -118,7 +129,7 @@ class Utilities:
                 chat_id=app.logger,
                 text=m.lang["log_chat"].format(
                     m.chat.id,
-                    m.chat.title,
+                    self.esc(m.chat.title),
                     user.id if user else 0,
                     user.mention if user else "Anonymous",
                 ),

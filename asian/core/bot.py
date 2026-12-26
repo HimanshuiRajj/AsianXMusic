@@ -39,7 +39,7 @@ class Bot(pyrogram.Client):
         self.mention = self.me.mention
 
         try:
-            await self.send_message(self.logger, "Bot Started")
+            await self.send_message(self.logger, f"🚀 <b>{self.name} is online</b>\n<blockquote>🎵 AsianXMusic started successfully.</blockquote>")
             get = await self.get_chat_member(self.logger, self.id)
         except Exception as ex:
             raise SystemExit(f"Bot has failed to access the log group: {self.logger}\nReason: {ex}")

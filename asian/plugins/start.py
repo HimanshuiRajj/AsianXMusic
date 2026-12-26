@@ -19,29 +19,69 @@ async def _help(_, m: types.Message):
     )
 
 
+FRAMES = [
+    "🎧",
+    "🎵 <b>Tuning in…</b>\n<code>▰▱▱▱▱▱</code>",
+    "🎶 <b>Loading the beats…</b>\n<code>▰▰▰▱▱▱</code>",
+    "🎼 <b>Warming up the speakers…</b>\n<code>▰▰▰▰▰▱</code>",
+    "✨ <b>Ready!</b>\n<code>▰▰▰▰▰▰</code>",
+]
+_file_ids: dict[str, str] = {}
+
+
+async def _intro(message: types.Message) -> None:
+    """Chhota loading animation. Fail ho jaye to /start phir bhi chale."""
+    try:
+        await app.send_reaction(message.chat.id, message.id, "🔥")
+    except Exception:
+        pass
+    try:
+        msg = await message.reply_text(FRAMES[0], quote=False)
+        for frame in FRAMES[1:]:
+            await asyncio.sleep(0.45)
+            await msg.edit_text(frame)
+        await asyncio.sleep(0.3)
+        await msg.delete()
+    except Exception:
+        pass
+
+
+async def _send_start(message: types.Message, text: str, key, private: bool) -> None:
+    media = config.START_IMG
+    animated = media.split("?")[0].lower().endswith((".mp4", ".gif"))
+    send = message.reply_animation if animated else message.reply_photo
+    try:
+        sent = await send(_file_ids.get(media, media), caption=text, reply_markup=key, quote=not private)
+        if animated and sent.animation:
+            _file_ids[media] = sent.animation.file_id
+    except Exception:
+        # group mein GIF/photo band ho to sirf text
+        await message.reply_text(text, reply_markup=key, quote=not private)
+
+
 @app.on_message(filters.command(["start", "mstart"]))
 @lang.language()
 async def start(_, message: types.Message):
     if message.from_user.id in app.bl_users and message.from_user.id not in db.notified:
-        return await message.reply_text(message.lang["bl_user_notify"])
+        db.notified.append(message.from_user.id)
+        return await message.reply_text(message.lang["bl_user_notify"].format(config.SUPPORT_CHAT or "#"))
+    if message.from_user.id in app.bl_users:
+        return
 
     if len(message.command) > 1 and message.command[1] == "help":
         return await _help(_, message)
 
     private = message.chat.type == enums.ChatType.PRIVATE
     _text = (
-        message.lang["start_pm"].format(message.from_user.first_name, app.name)
+        message.lang["start_pm"].format(utils.esc(message.from_user.first_name), app.name)
         if private
         else message.lang["start_gp"].format(app.name)
     )
 
     key = buttons.start_key(message.lang, private)
-    await message.reply_photo(
-        photo=config.START_IMG,
-        caption=_text,
-        reply_markup=key,
-        quote=not private,
-    )
+    if private and config.START_ANIMATION:
+        await _intro(message)
+    await _send_start(message, _text, key, private)
 
     if private:
         if await db.is_user(message.from_user.id):
@@ -62,7 +102,7 @@ async def settings(_, message: types.Message):
     cmd_delete = await db.get_cmd_delete(message.chat.id)
     _language = await db.get_lang(message.chat.id)
     await message.reply_text(
-        text=message.lang["start_settings"].format(message.chat.title),
+        text=message.lang["start_settings"].format(utils.esc(message.chat.title)),
         reply_markup=buttons.settings_markup(
             message.lang, admin_only, cmd_delete, _language, message.chat.id
         ),

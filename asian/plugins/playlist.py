@@ -1,5 +1,6 @@
 """Server playlist: save, dekho, chalao, delete."""
 
+import html
 import os
 
 import aiohttp
@@ -42,7 +43,7 @@ async def _playlist(_, m: types.Message):
     if not tracks:
         return await m.reply_text(m.lang["playlist_empty"])
     lines = [f"{i}. {t['title']} ({t['duration']})" for i, t in enumerate(tracks.values(), 1)]
-    text = "\n".join(lines)[:3500]
+    text = html.escape("\n".join(lines)[:3500], quote=False)
     image = await _carbon("\n".join(lines[:17]), m.from_user.id)
     if image:
         await m.reply_photo(image, reply_markup=_menu(m.from_user.id))

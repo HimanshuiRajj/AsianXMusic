@@ -177,7 +177,8 @@ class MongoDB:
 
     async def del_blacklist(self, chat_id: int) -> None:
         if str(chat_id).startswith("-"):
-            self.blacklisted.remove(chat_id)
+            if chat_id in self.blacklisted:
+                self.blacklisted.remove(chat_id)
             return await self.cache.update_one(
                 {"_id": "bl_chats"},
                 {"$pull": {"chat_ids": chat_id}},
@@ -225,8 +226,9 @@ class MongoDB:
 
     async def set_cmd_delete(self, chat_id: int, delete: bool = False) -> None:
         if delete:
-            self.cmd_delete.append(chat_id)
-        else:
+            if chat_id not in self.cmd_delete:
+                self.cmd_delete.append(chat_id)
+        elif chat_id in self.cmd_delete:
             self.cmd_delete.remove(chat_id)
         await self.chatsdb.update_one(
             {"_id": chat_id},
@@ -278,7 +280,7 @@ class MongoDB:
     async def set_play_mode(self, chat_id: int, remove: bool = False) -> None:
         if remove and chat_id in self.admin_play:
             self.admin_play.remove(chat_id)
-        else:
+        elif not remove and chat_id not in self.admin_play:
             self.admin_play.append(chat_id)
         await self.chatsdb.update_one(
             {"_id": chat_id},

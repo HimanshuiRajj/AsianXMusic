@@ -93,6 +93,11 @@ async def _pick(_, query: types.CallbackQuery):
     _cmd, user_id, track_id, chat_id, video = query.data.split()
     if int(user_id) not in (0, query.from_user.id):
         return await query.answer(query.lang["not_yours"], show_alert=True)
+    if int(user_id) == 0 and await db.get_play_mode(query.message.chat.id):
+        uid = query.from_user.id
+        if (uid not in app.sudoers and uid not in await db.get_admins(query.message.chat.id)
+                and not await db.is_auth(query.message.chat.id, uid)):
+            return await query.answer(query.lang["user_no_perms"], show_alert=True)
     await query.answer()
     sent = await query.edit_message_text(query.lang["play_searching"])
     message = query.message

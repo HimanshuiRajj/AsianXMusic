@@ -43,6 +43,19 @@ async def _logger(_, m: types.Message):
         await m.reply_text(m.lang["logger_off"])
 
 
+_pending: list = []
+
+
+async def _reboot_process():
+    await asyncio.sleep(1)
+    await stop()
+    try:
+        os.remove("log.txt")
+    except OSError:
+        pass
+    os.execl(sys.executable, sys.executable, "-m", "asian")
+
+
 @app.on_message(filters.command(["restart"]) & app.sudoers)
 @lang.language()
 async def _restart(_, m: types.Message):
@@ -52,10 +65,5 @@ async def _restart(_, m: types.Message):
         shutil.rmtree(directory, ignore_errors=True)
 
     await sent.edit_text(m.lang["restarted"])
-    task = asyncio.create_task(stop())
-    await task
-
-    try: os.remove("log.txt")
-    except Exception: pass
-
-    os.execl(sys.executable, sys.executable, "-m", "asian")
+    # handler ke andar stop() await karne se deadlock hota hai, alag task mein karo
+    _pending.append(asyncio.create_task(_reboot_process()))

@@ -36,6 +36,7 @@ class YouTube:
         self.cookie_dir = "asian/cookies"
         self.warned = False
         self.cache: dict = {}
+        self.locks: dict[str, asyncio.Lock] = {}
         self.regex = re.compile(
             r"(https?://)?(www\.|m\.|music\.)?"
             r"(youtube\.com/(watch\?v=|shorts/|live/|playlist\?list=)|youtu\.be/)"
@@ -87,7 +88,7 @@ class YouTube:
             duration_sec=utils.to_seconds(duration) if duration else 0,
             live=not duration,
             message_id=m_id,
-            title=data.get("title", "")[:25],
+            title=(data.get("title") or "")[:60],
             thumbnail=(data.get("thumbnails") or [{}])[-1].get("url", "").split("?")[0],
             url=data.get("link"),
             view_count=(data.get("viewCount") or {}).get("short") or "",
@@ -131,7 +132,7 @@ class YouTube:
                     channel_name=data.get("channel", {}).get("name", ""),
                     duration=data.get("duration"),
                     duration_sec=utils.to_seconds(data.get("duration") or "0"),
-                    title=data.get("title")[:25],
+                    title=(data.get("title") or "")[:60],
                     thumbnail=data.get("thumbnails")[-1].get("url").split("?")[0],
                     url=data.get("link").split("&list=")[0],
                     user=user,
@@ -160,49 +161,40 @@ class YouTube:
 
         return await asyncio.to_thread(_extract)
 
+    def _local(self, video_id: str, video: bool) -> str | None:
+        names = [f"{video_id}.v.mp4"] if video else [f"{video_id}.{e}" for e in ("webm", "m4a", "opus", "mp3")]
+        return next((f"downloads/{n}" for n in names if Path(f"downloads/{n}").exists()), None)
+
     async def download(self, video_id: str, video: bool = False) -> str | None:
-        url = self.base + video_id
-        ext = "mp4" if video else "webm"
-        filename = f"downloads/{video_id}.{ext}"
+        # ek hi gaana do chats mein saath maanga ho to ek hi baar download ho
+        async with self.locks.setdefault(f"{video_id}:{video}", asyncio.Lock()):
+            if found := self._local(video_id, video):
+                return found
 
-        if Path(filename).exists():
-            return filename
-
-        cookie = self.get_cookies()
-        base_opts = {
-            "outtmpl": "downloads/%(id)s.%(ext)s",
-            "quiet": True,
-            "noplaylist": True,
-            "geo_bypass": True,
-            "no_warnings": True,
-            "overwrites": False,
-            "logger": DummyLogger(),
-            "cookiefile": cookie,
-            "remote_components": ["ejs:github"],
-        }
-
-        if video:
-            ydl_opts = {
-                **base_opts,
-                "format": "(bestvideo[height<=?720][width<=?1280][ext=mp4])+(bestaudio)",
-                "merge_output_format": "mp4",
+            opts = {
+                "outtmpl": "downloads/%(id)s.v.%(ext)s" if video else "downloads/%(id)s.%(ext)s",
+                "quiet": True,
+                "noplaylist": True,
+                "geo_bypass": True,
+                "no_warnings": True,
+                "overwrites": False,
+                "logger": DummyLogger(),
+                "cookiefile": self.get_cookies(),
+                "remote_components": ["ejs:github"],
             }
-        else:
-            ydl_opts = {
-                **base_opts,
-                "format": "bestaudio[ext=webm][acodec=opus]",
-            }
+            if video:
+                opts["format"] = "bestvideo[height<=?720][width<=?1280][ext=mp4]+bestaudio/best[height<=?720]"
+                opts["merge_output_format"] = "mp4"
+            else:
+                opts["format"] = "bestaudio[ext=webm][acodec=opus]/bestaudio"
 
-        def _download():
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            def _download():
                 try:
-                    ydl.download([url])
-                except (yt_dlp.utils.DownloadError, yt_dlp.utils.ExtractorError) as ex:
-                    logger.warning("Download failed: %s", ex)
-                    return None
+                    with yt_dlp.YoutubeDL(opts) as ydl:
+                        ydl.download([self.base + video_id])
                 except Exception as ex:
                     logger.warning("Download failed: %s", ex)
                     return None
-            return filename if Path(filename).exists() else None
+                return self._local(video_id, video)
 
-        return await asyncio.to_thread(_download)
+            return await asyncio.to_thread(_download)

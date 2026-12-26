@@ -1,3 +1,5 @@
+import html
+
 from pyrogram import enums, filters, types
 
 from asian import app, db, lang
@@ -35,4 +37,4 @@ async def _channelplay(_, m: types.Message):
         return await m.reply_text(m.lang["channel_owner_only"])
 
     await db.set_setting(m.chat.id, "channel", chat.id)
-    await m.reply_text(m.lang["channel_set"].format(chat.title))
+    await m.reply_text(m.lang["channel_set"].format(html.escape(chat.title)))

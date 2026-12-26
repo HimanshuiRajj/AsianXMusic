@@ -45,9 +45,10 @@ async def _seek(_, m: types.Message):
         stype = m.lang["forward"]
         start_from = media.time + to_seek
         if start_from + 10 > media.duration_sec:
-            start_from = media.duration_sec - 5
+            start_from = max(1, media.duration_sec - 5)
 
-    await vc.play_media(m.target, sent, media, start_from)
+    if not await vc.play_media(m.target, sent, media, start_from):
+        return
     media.time = start_from
     await sent.edit_text(
         m.lang["play_seeked"].format(stype, start_from, m.from_user.mention)

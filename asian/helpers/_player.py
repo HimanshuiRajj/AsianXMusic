@@ -55,11 +55,11 @@ async def enqueue(
     listing = ""
     for item in rest:
         item.message_id = 0
-        listing += f"<b>{queue.add(chat_id, item)}.</b> {item.title}\n"
+        listing += f"<b>{queue.add(chat_id, item)}.</b> {utils.esc(item.title)}\n"
 
     if not force and (position != 0 or busy):
         await sent.edit_text(
-            m.lang["play_queued"].format(position, first.url, first.title, first.duration, user.mention),
+            m.lang["play_queued"].format(position, first.url, utils.esc(first.title), first.duration, user.mention),
             reply_markup=buttons.play_queued(chat_id, first.id, m.lang["play_now"]),
         )
     else:

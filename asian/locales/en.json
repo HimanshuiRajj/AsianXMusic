@@ -192,10 +192,19 @@
     "update_missing": "⚠️ /update needs a git clone and an https UPSTREAM_REPO.",
     "update_failed": "⚠️ Fetch failed. Check UPSTREAM_REPO and the branch.",
     "update_none": "✅ Already up to date.",
-    "help_extra": "✨ <b>Extra commands</b>\n<blockquote>/song · Download audio\n/video · Download video\n/lyrics <code>name</code> · Find lyrics</blockquote>\n<blockquote>/playlist · Your saved songs\n/delplaylist · Remove songs\n/toptracks · Most played</blockquote>\n<blockquote>/shuffle · Shuffle the queue\n/skip 2 · Skip 2 tracks\n/playmode · Chat settings\n/reboot · Reset this chat's player</blockquote>",
+    "help_extra": "✨ <b>Extra commands</b>\n<blockquote>/song · Download audio\n/video · Download video\n/lyrics <code>name</code> · Find lyrics</blockquote>\n<blockquote>/playlist · Your saved songs\n/delplaylist · Remove songs\n/toptracks · Most played</blockquote>\n<blockquote>/shuffle · Shuffle the queue\n/skip 2 · Skip 2 tracks\n/playmode · Chat settings\n/reboot · Reset this chat's player</blockquote>\n<blockquote>/now · Current track with progress\n/volume <code>1-200</code> · /mute · /unmute\n/replay · Play again\n/remove <code>pos</code> · /move <code>from to</code> · /clearqueue\n/autoplay <code>on|off</code> · Never-ending music</blockquote>",
     "help_channel": "📺 <b>Channel play</b>\n<blockquote>/channelplay <code>linked|disable|id</code></blockquote>\n<blockquote>/cplay · /cvplay · /cplayforce · /cstream\n/cpause · /cresume · /cskip · /cstop\n/cqueue · /cseek · /cloop · /cshuffle</blockquote>\n<blockquote>/stream <code>link</code> · Play a live or m3u8 link</blockquote>",
     "help_owner": "👑 <b>Sudo and owner</b>\n<blockquote>/gban · /ungban · /gbanlist\n/block · /unblock · /blocked\n/authorize · /unauthorize · /authorized</blockquote>\n<blockquote>/blchats · /maintenance · /autoend\n/videomode · /set_video_limit · /speedtest\n/gcast <code>-pin -user -assistant</code></blockquote>\n<blockquote><b>Owner only</b>\n/eval · /sh · /usage · /update\n/vars · /getvar · /setvar · /delvar</blockquote>",
     "help_9": "✨ Extra",
     "help_10": "👑 Owner",
-    "help_11": "📺 Channel"
+    "help_11": "📺 Channel",
+    "now_card": "🎧 <b>Now Playing</b>\n<blockquote>🎵 <a href={0}>{1}</a>\n<code>{2} {3} {4}</code>\n🙋 <b>Requested by:</b> {5}</blockquote>",
+    "volume_set": "🔊 Volume set to <b>{0}%</b>.",
+    "muted": "🔇 <b>Muted by</b> {0}",
+    "unmuted": "🔊 <b>Unmuted by</b> {0}",
+    "removed": "🗑 Removed <b>{0}</b> from the queue.",
+    "moved": "↕️ Moved <b>{0}</b> to position {1}.",
+    "queue_cleared": "🧹 Cleared <b>{0}</b> upcoming tracks.",
+    "autoplay_on": "♾ <b>Autoplay is on.</b> I'll keep playing similar songs when the queue ends.",
+    "autoplay_off": "⏹ <b>Autoplay is off.</b>"
 }

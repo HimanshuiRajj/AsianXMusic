@@ -7,6 +7,8 @@ import asyncio
 import signal
 import importlib
 
+from pyrogram import types
+
 from asian import (vc, app, config, db, logger,
                    stop, thumb, userbot, yt)
 from asian.plugins import all_modules
@@ -28,6 +30,22 @@ async def idle():
 
     await stop_event.wait()
 
+COMMANDS = {
+    "start": "Start the bot", "help": "All commands", "play": "Play audio", "vplay": "Play video",
+    "now": "Current track", "queue": "Upcoming tracks", "pause": "Pause", "resume": "Resume",
+    "skip": "Next track", "stop": "End stream", "volume": "Set volume 1-200", "autoplay": "Autoplay on/off",
+    "song": "Download a song", "lyrics": "Find lyrics", "playlist": "Your saved songs",
+    "settings": "Chat settings", "ping": "Bot status",
+}
+
+
+async def set_commands():
+    try:
+        await app.set_bot_commands([types.BotCommand(k, v) for k, v in COMMANDS.items()])
+    except Exception as ex:
+        logger.warning("Could not set the command menu: %s", type(ex).__name__)
+
+
 async def main():
     await db.connect()
     await app.boot()
@@ -48,6 +66,7 @@ async def main():
     app.bl_users.update(await db.get_list("gbans"))
     logger.info(f"Loaded {len(app.sudoers)} sudo users.")
 
+    await set_commands()
     await idle()
     await stop()
 

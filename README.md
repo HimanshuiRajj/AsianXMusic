@@ -76,6 +76,7 @@ python3 -m asian
 |---|---|
 | Play | /play /vplay /playforce /vplayforce /stream (flags: -f -v) |
 | Control | /pause /resume /skip [n] /stop /seek /seekback /loop /shuffle /queue |
+| Naye | /now /volume /mute /unmute /replay /remove /move /clearqueue /autoplay |
 | Channel | /channelplay, phir /cplay /cvplay /cstream /cpause /cresume /cskip /cstop ... |
 | Music | /song /video /lyrics /playlist /delplaylist /toptracks |
 | Group | /settings /playmode /auth /unauth /authlist /reload /reboot /lang |

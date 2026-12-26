@@ -16,7 +16,7 @@ from pytgcalls.pytgcalls_session import PyTgCallsSession
 
 from asian import (app, config, db, lang, logger,
                    queue, thumb, userbot, yt)
-from asian.helpers import Media, Track, buttons
+from asian.helpers import Media, Track, buttons, utils
 
 
 class TgCall(PyTgCalls):
@@ -74,7 +74,7 @@ class TgCall(PyTgCalls):
         message: Message,
         media: Media | Track,
         seek_time: int = 0,
-    ) -> None:
+    ) -> bool | None:
         client = await db.get_assistant(chat_id)
         _lang = await lang.get_lang(chat_id)
         _thumb = (
@@ -84,7 +84,7 @@ class TgCall(PyTgCalls):
         ) if config.THUMB_GEN else None
 
         if not media.file_path:
-            await message.edit_text(_lang["error_no_file"].format(config.SUPPORT_CHAT))
+            await message.edit_text(_lang["error_no_file"].format(config.SUPPORT_CHAT or "#"))
             media.message_id = 0
             return await self.play_next(chat_id, force=True)
 
@@ -120,7 +120,7 @@ class TgCall(PyTgCalls):
                     await db.add_top(chat_id, media.user_id, media.id, media.title)
                 text = _lang["play_media"].format(
                     media.url,
-                    media.title,
+                    utils.esc(media.title),
                     media.duration,
                     media.user,
                 )
@@ -151,8 +151,15 @@ class TgCall(PyTgCalls):
                             reply_markup=keyboard,
                         )
                     media.message_id = sent.id
+                volume = await db.get_setting(db.out(chat_id), "volume", 100)
+                if volume != 100:
+                    try:
+                        await client.change_volume_call(chat_id, volume)
+                    except Exception:
+                        pass
+            return True
         except FileNotFoundError:
-            await message.edit_text(_lang["error_no_file"].format(config.SUPPORT_CHAT))
+            await message.edit_text(_lang["error_no_file"].format(config.SUPPORT_CHAT or "#"))
             media.message_id = 0
             await self.play_next(chat_id, force=True)
         except exceptions.NoActiveGroupCall:
@@ -170,6 +177,34 @@ class TgCall(PyTgCalls):
             await self.stop(chat_id)
             await message.edit_text(_lang["error_rtmp"])
 
+
+    async def skip(self, chat_id: int) -> None:
+        """User ka skip: loop band karke agla gaana (warna wahi repeat hota)."""
+        await db.set_loop(chat_id, 0)
+        await self.play_next(chat_id)
+
+    async def autoplay(self, chat_id: int, last) -> Track | None:
+        """Queue khatam hone par milta-julta gaana, sirf jab koi sun raha ho."""
+        if not isinstance(last, Track) or not last.channel_name or last.live:
+            return None
+        if not await db.get_setting(db.out(chat_id), "autoplay", False):
+            return None
+        try:
+            client = await db.get_assistant(chat_id)
+            if len(await client.get_participants(chat_id)) < 2:
+                return None
+        except Exception:
+            return None
+        history = queue.history[chat_id]
+        history.append(last.id)
+        for query in (f"{last.title} {last.channel_name}", f"{last.channel_name} songs"):
+            for track in await yt.results(query, 10, last.video):
+                if track.id in history or not 0 < track.duration_sec <= config.DURATION_LIMIT:
+                    continue
+                history.append(track.id)
+                track.user, track.user_id = app.mention, app.id
+                return track
+        return None
 
     async def replay(self, chat_id: int) -> None:
         if not await db.get_call(chat_id):
@@ -189,6 +224,9 @@ class TgCall(PyTgCalls):
             self.switching.add(chat_id)
 
         try:
+            if force:
+                # kharab track ko loop mein baar baar mat chalao
+                await db.set_loop(chat_id, 0)
             if loop := await db.get_loop(chat_id):
                 await db.set_loop(chat_id, loop - 1)
                 return await self.replay(chat_id)
@@ -210,6 +248,8 @@ class TgCall(PyTgCalls):
 
             if current and current is not media:
                 self.cleanup(current)
+            if not media and (media := await self.autoplay(chat_id, current)):
+                queue.add(chat_id, media)
             if not media:
                 return await self.stop(chat_id)
 
@@ -220,7 +260,7 @@ class TgCall(PyTgCalls):
                 if not media.file_path:
                     await self.play_next(chat_id, force=True)
                     return await msg.edit_text(
-                        _lang["error_no_file"].format(config.SUPPORT_CHAT)
+                        _lang["error_no_file"].format(config.SUPPORT_CHAT or "#")
                     )
 
             media.message_id = msg.id

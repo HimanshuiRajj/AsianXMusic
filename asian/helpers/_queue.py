@@ -15,6 +15,7 @@ MediaItem = Union[Media, Track]
 class Queue:
     def __init__(self):
         self.queues: dict[int, deque[MediaItem]] = defaultdict(deque)
+        self.history: dict[int, deque[str]] = defaultdict(lambda: deque(maxlen=30))
 
     def add(self, chat_id: int, item: MediaItem) -> int:
         """Add an item to the queue and return its position (1-based)."""
@@ -90,6 +91,29 @@ class Queue:
             self.queues[chat_id].popleft()
         self.queues[chat_id].appendleft(current)
         return True
+
+    def remove_at(self, chat_id: int, pos: int) -> MediaItem | None:
+        """Upcoming track hatao. pos 1 = agla gaana (current nahi hatta)."""
+        q = self.queues[chat_id]
+        if not 0 < pos < len(q):
+            return None
+        item = q[pos]
+        del q[pos]
+        return item
+
+    def move(self, chat_id: int, src: int, dst: int) -> MediaItem | None:
+        q = self.queues[chat_id]
+        if not (0 < src < len(q) and 0 < dst < len(q)):
+            return None
+        item = q[src]
+        del q[src]
+        q.insert(dst, item)
+        return item
+
+    def clear_upcoming(self, chat_id: int) -> list[MediaItem]:
+        items = list(self.queues[chat_id])
+        self.queues[chat_id] = deque(items[:1])
+        return items[1:]
 
     def in_use(self, file_path: str) -> bool:
         return any(i.file_path == file_path for q in self.queues.values() for i in q)

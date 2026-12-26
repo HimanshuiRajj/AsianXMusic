@@ -9,6 +9,7 @@ CHANNEL_COMMANDS = {
     "cplay", "cvplay", "cplayforce", "cvplayforce", "cstream", "cpause", "cresume",
     "cstop", "cend", "cskip", "cshuffle", "cloop", "cseek", "cseekback",
     "cqueue", "cplayer", "cplaying",
+    "cnow", "cnp", "cvolume", "cvol", "cmute", "cunmute", "creplay", "cremove", "cmove", "cclearqueue",
 }
 
 

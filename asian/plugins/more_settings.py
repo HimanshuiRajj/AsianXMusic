@@ -9,7 +9,8 @@ VIDEO = ["HD_720p", "SD_480p", "SD_360p", "FHD_1080p"]
 # key: (label, choices, default)
 OPTIONS = {
     "search_mode": ("Search mode", ["direct", "inline"], "direct"),
-    "everyone_control": ("Sabko controls", [False, True], False),
+    "autoplay": ("Autoplay", [False, True], False),
+    "everyone_control": ("Everyone controls", [False, True], False),
     "cleanmode": ("Clean mode", [False, True], False),
     "audio_quality": ("Audio", AUDIO, "HIGH"),
     "video_quality": ("Video", VIDEO, "HD_720p"),

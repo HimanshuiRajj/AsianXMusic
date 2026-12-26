@@ -38,7 +38,7 @@ async def _song(_, m: types.Message):
         for name in QUALITY[kind]
     ]]
     await sent.edit_text(
-        f"<b>{track.title}</b> ({track.duration})", reply_markup=types.InlineKeyboardMarkup(rows)
+        f"<b>{utils.esc(track.title)}</b> ({track.duration})", reply_markup=types.InlineKeyboardMarkup(rows)
     )
 
 

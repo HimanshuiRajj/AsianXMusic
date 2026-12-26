@@ -7,7 +7,7 @@ from pyrogram import filters, types
 
 from asian import app, config, db, lang, queue, thumb
 from asian.helpers._chat import with_chat
-from asian.helpers import Track, buttons
+from asian.helpers import Track, buttons, utils
 
 
 @app.on_message(filters.command(["queue", "playing", "player", "cqueue", "cplayer", "cplaying"]) & filters.group & ~app.bl_users)
@@ -27,7 +27,7 @@ async def _queue_func(_, m: types.Message):
     ) if config.THUMB_GEN else None
     _text = m.lang["queue_curr"].format(
         _media.url,
-        _media.title[:50],
+        utils.esc(_media.title[:50]),
         _media.duration,
         _media.user,
     )
@@ -36,10 +36,10 @@ async def _queue_func(_, m: types.Message):
     if _queue:
         _text += "<blockquote expandable>"
         for i, media in enumerate(_queue, start=1):
-            if i == 15:
+            if i > 15:
                 break
             _text += m.lang["queue_item"].format(
-                i + 1, media.title, media.duration
+                i, utils.esc(media.title), media.duration
             )
         _text += "</blockquote>"
 

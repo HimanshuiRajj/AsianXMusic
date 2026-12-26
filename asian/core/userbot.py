@@ -24,7 +24,7 @@ class Userbot:
                     pass
                 async for _ in client.get_dialogs(limit=200):
                     pass
-                await client.send_message(config.LOGGER_ID, "Assistant Started")
+                await client.send_message(config.LOGGER_ID, f"🎧 Assistant {num} is online.")
             except Exception as ex:
                 raise SystemExit(f"Assistant {num} failed to send message in log group: {type(ex).__name__}: {ex}")
             client.id = client.me.id

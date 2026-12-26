@@ -130,8 +130,9 @@ async def vc_watcher(sleep=15):
                     )
                     await vc.stop(chat_id)
                     await sent.reply_text(_lang["auto_left"])
-                except errors.MessageIdInvalid:
-                    pass
+                except Exception:
+                    # ek chat ki error se watcher band na ho
+                    await vc.stop(chat_id)
 
 
 tasks.append(asyncio.create_task(vc_watcher()))

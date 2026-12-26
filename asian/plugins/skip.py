@@ -21,5 +21,5 @@ async def _skip(_, m: types.Message):
     if len(m.command) > 1 and m.command[1].isdigit() and int(m.command[1]) > 1:
         if not queue.drop(m.target, int(m.command[1]) - 1):
             return await m.reply_text(m.lang["skip_invalid"])
-    await vc.play_next(m.target)
+    await vc.skip(m.target)
     await m.reply_text(m.lang["play_skipped"].format(m.from_user.mention))

@@ -57,8 +57,9 @@ class Config:
 
         local = "asian/assets/default.png"
         self.DEFAULT_THUMB = getenv("DEFAULT_THUMB") or local
-        self.PING_IMG = getenv("PING_IMG") or local
-        self.START_IMG = getenv("START_IMG") or local
+        self.PING_IMG = getenv("PING_IMG") or "asian/assets/ping.png"
+        self.START_IMG = getenv("START_IMG") or "asian/assets/start.mp4"
+        self.START_ANIMATION = _bool("START_ANIMATION", True)
 
         self.COOKIES_URL = [u for u in (getenv("COOKIES_URL") or "").split() if u.startswith("https://")]
         self.SPOTIFY_CLIENT_ID = getenv("SPOTIFY_CLIENT_ID") or ""
