@@ -20,9 +20,11 @@ class Userbot:
         for num, client in enumerate(self._pending, start=1):
             await client.start()
             try:
+                async for _ in client.get_dialogs(limit=200):
+                    pass
                 await client.send_message(config.LOGGER_ID, "Assistant Started")
-            except Exception:
-                raise SystemExit(f"Assistant {num} failed to send message in log group.")
+            except Exception as ex:
+                raise SystemExit(f"Assistant {num} failed to send message in log group: {type(ex).__name__}: {ex}")
             client.id = client.me.id
             client.name = client.me.first_name
             client.username = client.me.username
