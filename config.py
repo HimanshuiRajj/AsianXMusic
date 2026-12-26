@@ -46,6 +46,12 @@ class Config:
         self.VIDEO_PLAY = _bool("VIDEO_PLAY", True)
         self.LANG_CODE = getenv("LANG_CODE") or "en"
 
+        # Look: naam, font, button rang, thumbnail rang
+        self.BOT_NAME = (getenv("BOT_NAME") or "").strip()[:64]
+        self.FONT_STYLE = (getenv("FONT_STYLE") or "smallcaps").strip().lower()
+        self.BUTTON_COLORS = _bool("BUTTON_COLORS", True)
+        self.THEME_COLOR = (getenv("THEME_COLOR") or "").strip()
+
         # Sab optional: khali chhoda to button nahi dikhega
         self.SUPPORT_CHANNEL = getenv("SUPPORT_CHANNEL") or ""
         self.SUPPORT_CHAT = getenv("SUPPORT_CHAT") or ""

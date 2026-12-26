@@ -65,8 +65,11 @@ async def _setvar(_, m: types.Message):
         await _heroku("PATCH", f"/apps/{config.HEROKU_APP_NAME}/config-vars", json={key: value})
     elif delete:
         unset_key(ENV, key)
+        os.environ.pop(key, None)
     else:
         set_key(ENV, key, value)
+        # /restart isi process ka environment aage le jata hai, .env use override nahi karta
+        os.environ[key] = value
     await m.reply_text(m.lang["var_saved"])
 
 

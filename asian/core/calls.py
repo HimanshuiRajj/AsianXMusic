@@ -23,6 +23,7 @@ class TgCall(PyTgCalls):
     def __init__(self):
         self.clients = []
         self.switching = set()
+        self.sleepers: dict = {}  # /sleep timers
 
     async def pause(self, chat_id: int) -> bool:
         client = await db.get_assistant(chat_id)
@@ -47,6 +48,8 @@ class TgCall(PyTgCalls):
         for item in items:
             self.cleanup(item)
         self.switching.discard(chat_id)
+        if timer := self.sleepers.pop(chat_id, None):
+            timer.cancel()
         await db.remove_call(chat_id)
         await db.set_loop(chat_id, 0)
 

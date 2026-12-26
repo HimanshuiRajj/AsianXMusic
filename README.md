@@ -71,6 +71,13 @@ pip install -r requirements.txt
 python3 -m asian
 ```
 
+## Naam aur look badalna
+`.env` (ya Heroku/Railway Variables) mein `BOT_NAME`, `FONT_STYLE`, `BUTTON_COLORS`, `THEME_COLOR` set karo, phir restart.
+Docker par `.env` badal kar `sudo docker compose up -d` chalao.
+
+## Smart features
+`/mood` (mood mix), `/sleep 30` (timer), `/doctor` (music kyun nahi chal raha).
+
 ## Commands
 | Kaam | Commands |
 |---|---|

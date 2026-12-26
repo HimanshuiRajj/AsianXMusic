@@ -30,20 +30,44 @@ async def idle():
 
     await stop_event.wait()
 
-COMMANDS = {
-    "start": "Start the bot", "help": "All commands", "play": "Play audio", "vplay": "Play video",
-    "now": "Current track", "queue": "Upcoming tracks", "pause": "Pause", "resume": "Resume",
-    "skip": "Next track", "stop": "End stream", "volume": "Set volume 1-200", "autoplay": "Autoplay on/off",
-    "song": "Download a song", "lyrics": "Find lyrics", "playlist": "Your saved songs",
-    "settings": "Chat settings", "ping": "Bot status",
+MEMBER = {
+    "play": "🎵 Play audio", "vplay": "🎬 Play video", "mood": "🎭 Songs by mood", "now": "🎧 Current track",
+    "queue": "📜 Upcoming tracks", "song": "📥 Download a song", "lyrics": "📝 Find lyrics",
+    "playlist": "💾 Your saved songs", "doctor": "🩺 Fix playback problems", "help": "📖 All commands",
+}
+ADMIN = {
+    "pause": "⏸ Pause", "resume": "▶️ Resume", "skip": "⏭ Next track", "stop": "⏹ End stream",
+    "volume": "🔊 Volume 1-200", "sleep": "😴 Sleep timer", "autoplay": "♾ Autoplay on/off",
+    "settings": "⚙️ Chat settings",
+}
+PRIVATE = {
+    "start": "🚀 Start the bot", "help": "📖 All commands", "song": "📥 Download a song",
+    "lyrics": "📝 Find lyrics", "playlist": "💾 Your saved songs", "ping": "🏓 Bot status",
+}
+SUDO = {
+    "stats": "📊 Stats", "activevc": "📞 Active calls", "broadcast": "📣 Broadcast",
+    "maintenance": "🛠 Maintenance on/off", "logs": "📄 Log file", "restart": "🔄 Restart",
 }
 
 
 async def set_commands():
+    """Telegram ka Menu button: har jagah sirf kaam ki commands."""
+    scopes = [
+        (PRIVATE, types.BotCommandScopeAllPrivateChats()),
+        (MEMBER, types.BotCommandScopeAllGroupChats()),
+        ({**MEMBER, **ADMIN}, types.BotCommandScopeAllChatAdministrators()),
+        *(({**PRIVATE, **SUDO}, types.BotCommandScopeChat(owner)) for owner in config.OWNER_ID),
+    ]
+    for commands, scope in scopes:
+        try:
+            await app.set_bot_commands([types.BotCommand(k, v) for k, v in commands.items()], scope=scope)
+        except Exception as ex:
+            # owner ne bot start nahi kiya to uska menu fail hota hai
+            logger.warning("Could not set a command menu: %s", type(ex).__name__)
     try:
-        await app.set_bot_commands([types.BotCommand(k, v) for k, v in COMMANDS.items()])
+        await app.set_chat_menu_button(menu_button=types.MenuButtonCommands())
     except Exception as ex:
-        logger.warning("Could not set the command menu: %s", type(ex).__name__)
+        logger.warning("Could not set the menu button: %s", type(ex).__name__)
 
 
 async def main():

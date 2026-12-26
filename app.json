@@ -78,6 +78,22 @@
     "HEROKU_APP_NAME": {
       "description": "/setvar ke liye (optional)",
       "required": false
+    },
+    "BOT_NAME": {
+      "description": "Bot ka naam",
+      "required": false
+    },
+    "FONT_STYLE": {
+      "description": "smallcaps / bold / normal",
+      "required": false
+    },
+    "BUTTON_COLORS": {
+      "description": "True/False",
+      "required": false
+    },
+    "THEME_COLOR": {
+      "description": "#hex ya khali",
+      "required": false
     }
   },
   "formation": {

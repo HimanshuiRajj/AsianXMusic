@@ -14,7 +14,7 @@ from asian.helpers import buttons, utils
 async def _help(_, m: types.Message):
     await m.reply_text(
         text=m.lang["help_menu"],
-        reply_markup=buttons.help_markup(m.lang),
+        reply_markup=buttons.help_markup(m.lang, sudo=bool(m.from_user) and m.from_user.id in app.sudoers),
         quote=True,
     )
 
@@ -73,9 +73,9 @@ async def start(_, message: types.Message):
 
     private = message.chat.type == enums.ChatType.PRIVATE
     _text = (
-        message.lang["start_pm"].format(utils.esc(message.from_user.first_name), app.name)
+        message.lang["start_pm"].format(utils.esc(message.from_user.first_name), utils.esc(app.name))
         if private
-        else message.lang["start_gp"].format(app.name)
+        else message.lang["start_gp"].format(utils.esc(app.name))
     )
 
     key = buttons.start_key(message.lang, private)

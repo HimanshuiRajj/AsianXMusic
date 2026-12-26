@@ -3,6 +3,8 @@
 # This file is part of AsianXMusic (based on AnonXMusic)
 
 
+import html
+
 import pyrogram
 
 from asian import config, logger
@@ -34,12 +36,19 @@ class Bot(pyrogram.Client):
         """
         await super().start()
         self.id = self.me.id
-        self.name = self.me.first_name
+        self.name = config.BOT_NAME or self.me.first_name
         self.username = self.me.username
-        self.mention = self.me.mention
+        self.mention = f'<a href="tg://user?id={self.id}">{html.escape(self.name)}</a>'
+
+        # Telegram profile ka naam bhi badlo (sirf jab alag ho: Telegram rate limit lagata hai)
+        if config.BOT_NAME and config.BOT_NAME != self.me.first_name:
+            try:
+                await self.set_bot_name(config.BOT_NAME)
+            except Exception as ex:
+                logger.warning("Could not rename the bot profile: %s", ex)
 
         try:
-            await self.send_message(self.logger, f"🚀 <b>{self.name} is online</b>\n<blockquote>🎵 AsianXMusic started successfully.</blockquote>")
+            await self.send_message(self.logger, f"🚀 <b>{html.escape(self.name)} is online</b>\n<blockquote>🎵 Started successfully.</blockquote>")
             get = await self.get_chat_member(self.logger, self.id)
         except Exception as ex:
             raise SystemExit(f"Bot has failed to access the log group: {self.logger}\nReason: {ex}")

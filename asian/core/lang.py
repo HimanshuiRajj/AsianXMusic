@@ -9,7 +9,8 @@ from pathlib import Path
 
 from pyrogram import errors
 
-from asian import db, logger
+from asian import config, db, logger
+from asian.core.style import style
 
 lang_codes = {
     "ar": "العربية",
@@ -46,6 +47,7 @@ class Language:
                 languages[lang_code] = json.load(file)
         for code, strings in languages.items():
             languages[code] = {**languages["en"], **strings}
+        languages["en"] = {k: style(v, config.FONT_STYLE) for k, v in languages["en"].items()}
         logger.info(f"Loaded languages: {', '.join(languages.keys())}")
         return languages
 
