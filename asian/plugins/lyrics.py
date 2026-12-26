@@ -10,7 +10,7 @@ from asian import app, config, lang
 @lang.language()
 async def _lyrics(_, m: types.Message):
     if len(m.command) < 2:
-        return await m.reply_text(m.lang["usage"].format("/lyrics gaane ka naam"))
+        return await m.reply_text(m.lang["usage"].format("/lyrics song name"))
     query = " ".join(m.command[1:])
     sent = await m.reply_text(m.lang["play_searching"])
     try:

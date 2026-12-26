@@ -54,7 +54,7 @@ async def _playlist(_, m: types.Message):
 async def _delete_markup(user_id: int) -> types.InlineKeyboardMarkup:
     tracks = await db.get_playlist(user_id)
     rows = [[B(f"🗑 {t['title']}", callback_data=f"pl del {tid}")] for tid, t in list(tracks.items())[:50]]
-    rows.append([B("Sab delete karo", callback_data="pl clear")])
+    rows.append([B("🗑 Delete all", callback_data="pl clear")])
     return types.InlineKeyboardMarkup(rows)
 
 

@@ -6,8 +6,8 @@ B = types.InlineKeyboardButton
 
 
 def _tabs() -> list:
-    return [B("Global", callback_data="top global"), B("Group", callback_data="top chat"),
-            B("Mera", callback_data="top user")]
+    return [B("🌍 Global", callback_data="top global"), B("👥 Group", callback_data="top chat"),
+            B("👤 Mine", callback_data="top user")]
 
 
 @app.on_message(filters.command(["toptracks", "top"]) & ~app.bl_users)

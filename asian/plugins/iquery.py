@@ -33,12 +33,12 @@ async def inline_query_handler(_, query: types.InlineQuery):
 
             description = f"{views} | {duration} | {channel} | {published}"
             caption = (
-                f"<b>Title:</b> <a href='{link}'>{title[:250]}</a>\n\n"
-                f"<b>Duration:</b> {duration}\n"
-                f"<b>Views:</b> <code>{views}</code>\n"
-                f"<b>Channel:</b> <a href='{channellink}'>{channel}</a>\n"
-                f"<b>Published:</b> {published}\n\n"
-                f"<u><i>Fetched by {app.name}</i></u>"
+                f"🎵 <a href='{link}'><b>{title[:250]}</b></a>\n"
+                f"<blockquote>⏱ <b>Duration:</b> {duration}\n"
+                f"👁 <b>Views:</b> {views}\n"
+                f"📺 <b>Channel:</b> <a href='{channellink}'>{channel}</a>\n"
+                f"📅 <b>Published:</b> {published}</blockquote>\n"
+                f"<i>Fetched by {app.name}</i>"
             )
 
             answers.append(

@@ -122,7 +122,7 @@ class Telegram:
                 if not complete:
                     if os.path.exists(file_path):
                         os.remove(file_path)
-                    await sent.edit_text("Download failed, please try again.")
+                    await sent.edit_text("⚠️ <b>Download failed.</b> Please try again.")
                     return sent.stop_propagation()
 
                 await sent.edit_text(

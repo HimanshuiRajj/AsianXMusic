@@ -24,7 +24,7 @@ async def _song(_, m: types.Message):
     url = utils.get_url(m)
     query = url or " ".join(m.command[1:])
     if not query or (url and not yt.valid(url)):
-        return await m.reply_text(m.lang["usage"].format(f"/{m.command[0]} naam ya YouTube link"))
+        return await m.reply_text(m.lang["usage"].format(f"/{m.command[0]} song name or YouTube link"))
     sent = await m.reply_text(m.lang["play_searching"])
     track = await yt.search(query, sent.id)
     if not track:
