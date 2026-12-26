@@ -93,3 +93,20 @@ Docker par `.env` badal kar `sudo docker compose up -d` chalao.
 
 Platforms: YouTube (search, link, playlist, live), Spotify, Apple Music, SoundCloud,
 Telegram files, direct/m3u8 links, Resso (service band ho chuki hai).
+
+## Naye managers
+
+| Command | Kaun | Kaam |
+|---|---|---|
+| `/ui` | Owner | Bot naam, font, button rang, start animation, thumbnail, start GIF |
+| `/logmanager` | Owner | Logger group mein kya jaye (boot, start, play, join/leave, status, commands) |
+| `/groups` | Owner | Saare groups ka status |
+| `/manage` | GC admin | Welcome, join/leave info, VC start/end, VC join/leave on/off |
+| `/setwelcome` `/setleave` `/resetwelcome` | GC admin | Apna message: `{mention} {name} {id} {username} {chat} {count}` |
+| `/autoplay` `/radio gaana` | GC | 50 gaano ki list, 35 se kam hote hi refill |
+| `/id` `/info` `/ginfo` `/admins` | Sab | Utility |
+
+- `.env` banane ke liye `sample.env` copy karo; owner, sudo, logger aur links pehle se bhare hain.
+- Bot ko group mein **admin** banao, warna member join/leave updates nahi milte.
+- VC join/leave info ke liye assistant account group mein hona chahiye (toggle on karte hi join karta hai).
+- Autoplay tabhi bharta hai jab video chat mein assistant ke alawa koi sun raha ho.

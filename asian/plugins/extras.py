@@ -12,14 +12,14 @@ from asian.helpers._play import ensure_assistant
 from asian.helpers._player import enqueue
 
 MOODS = {
-    "chill": ("😌 Chill", "chill hindi songs"),
-    "love": ("❤️ Love", "romantic hindi songs"),
-    "sad": ("🌧 Sad", "sad hindi songs"),
-    "party": ("🎉 Party", "party dance songs"),
-    "gym": ("💪 Gym", "gym workout songs"),
-    "lofi": ("🌙 Lofi", "hindi lofi song"),
-    "devotional": ("🙏 Devotional", "bhakti songs"),
-    "bhojpuri": ("🔥 Bhojpuri", "bhojpuri hit songs"),
+    "chill": ("❅ Chill", "chill hindi songs"),
+    "love": ("♡ Love", "romantic hindi songs"),
+    "sad": ("☂ Sad", "sad hindi songs"),
+    "party": ("✺ Party", "party dance songs"),
+    "gym": ("ϟ Gym", "gym workout songs"),
+    "lofi": ("☾ Lofi", "hindi lofi song"),
+    "devotional": ("ॐ Devotional", "bhakti songs"),
+    "bhojpuri": ("✦ Bhojpuri", "bhojpuri hit songs"),
 }
 
 

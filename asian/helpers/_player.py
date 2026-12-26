@@ -35,14 +35,13 @@ async def enqueue(
         item.user = user.mention
         item.user_id = user.id
 
-    free = config.QUEUE_LIMIT - len(queue.get_queue(chat_id))
+    free = config.QUEUE_LIMIT - queue.user_count(chat_id)
     if free <= 0 and not force:
         return await sent.edit_text(m.lang["play_queue_full"].format(config.QUEUE_LIMIT))
 
     first, rest = allowed[0], allowed[1:]
     first.message_id = sent.id
-    if await db.is_logger():
-        await utils.play_log(m, sent.link, first.title, first.duration)
+    await utils.play_log(m, sent.link, first.title, first.duration)
 
     busy = await db.get_call(chat_id) or bool(queue.get_queue(chat_id))
     if force:
@@ -51,7 +50,7 @@ async def enqueue(
     else:
         position = queue.add(chat_id, first)
 
-    rest = rest[: max(config.QUEUE_LIMIT - len(queue.get_queue(chat_id)), 0)]
+    rest = rest[: max(config.QUEUE_LIMIT - queue.user_count(chat_id), 0)]
     listing = ""
     for item in rest:
         item.message_id = 0

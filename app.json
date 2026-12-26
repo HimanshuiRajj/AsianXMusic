@@ -94,6 +94,26 @@
     "THEME_COLOR": {
       "description": "#hex ya khali",
       "required": false
+    },
+    "SUDO_USERS": {
+      "description": "Co-owner / sudo IDs (space se)",
+      "required": false
+    },
+    "BACKUP_CHAT": {
+      "description": "Backup group link",
+      "required": false
+    },
+    "AUTOPLAY_POOL": {
+      "description": "Autoplay list size (50)",
+      "required": false
+    },
+    "AUTOPLAY_MIN": {
+      "description": "Refill se pehle minimum (35)",
+      "required": false
+    },
+    "KEEP_CHATS": {
+      "description": "Auto-leave se bachane wale chat IDs",
+      "required": false
     }
   },
   "formation": {

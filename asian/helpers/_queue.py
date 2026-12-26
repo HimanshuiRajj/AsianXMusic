@@ -15,12 +15,23 @@ MediaItem = Union[Media, Track]
 class Queue:
     def __init__(self):
         self.queues: dict[int, deque[MediaItem]] = defaultdict(deque)
-        self.history: dict[int, deque[str]] = defaultdict(lambda: deque(maxlen=30))
+        self.history: dict[int, deque[str]] = defaultdict(lambda: deque(maxlen=200))
+        # clear() hone par badalta hai: purana autoplay search naye session mein na ghuse
+        self.epoch: dict[int, int] = defaultdict(int)
 
     def add(self, chat_id: int, item: MediaItem) -> int:
-        """Add an item to the queue and return its position (1-based)."""
-        self.queues[chat_id].append(item)
-        return len(self.queues[chat_id]) - 1
+        """Add an item and return its position. User ke gaane autoplay se aage lagte hain."""
+        q = self.queues[chat_id]
+        if not item.auto:
+            for i in range(1, len(q)):
+                if q[i].auto:
+                    q.insert(i, item)
+                    return i
+        q.append(item)
+        return len(q) - 1
+
+    def user_count(self, chat_id: int) -> int:
+        return sum(not i.auto for i in self.queues[chat_id])
 
     def check_item(self, chat_id: int, item_id: str) -> tuple[int, MediaItem | None]:
         """Check if an item with the given ID exists in the queue."""
@@ -70,6 +81,7 @@ class Queue:
 
     def clear(self, chat_id: int) -> None:
         """Clear the entire queue."""
+        self.epoch[chat_id] += 1
         self.queues[chat_id].clear()
 
     def shuffle(self, chat_id: int) -> bool:

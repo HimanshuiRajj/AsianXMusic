@@ -3,10 +3,35 @@
 # This file is part of AsianXMusic (based on AnonXMusic)
 
 
+import re
+
 from pyrogram import enums, types
 
 from asian import app, config, lang
 from asian.core.lang import lang_codes
+
+
+# button par emoji ki jagah symbol: locale ka emoji hata kar ye lagta hai
+SYMBOLS = {
+    "add_me": "✚", "help": "❖", "support": "✦", "channel": "✧", "backup": "⎘", "source": "⌘",
+    "language": "⊕", "back": "‹", "close": "✕", "cancel": "✕", "play_now": "▷",
+    "more_settings": "≡", "play_mode": "◈", "cmd_delete": "⌫", "paused": "‖", "playing": "▷",
+    "replayed": "↻", "skipped": "»", "stopped": "▢",
+}
+# (callback, title key, symbol) - ek page par 6
+HELP_PAGES = [
+    ("play", "help_5", "▷"), ("queue", "help_6", "≣"), ("admins", "help_0", "♛"),
+    ("auth", "help_1", "✔"), ("new", "help_12", "❉"), ("extra", "help_9", "✦"),
+    ("manager", "help_13", "❖"), ("utility", "help_14", "⌘"), ("channel", "help_11", "◎"),
+    ("lang", "help_3", "⊕"), ("ping", "help_4", "◉"), ("stats", "help_7", "▤"),
+    ("blist", "help_2", "⊘"), ("sudo", "help_8", "✪"), ("owner", "help_10", "♚"),
+]
+PER_PAGE = 6
+
+
+def label(strings: dict, key: str, symbol: str = None) -> str:
+    text = re.sub(r"^[^\w(]+", "", strings[key])
+    return f"{symbol or SYMBOLS.get(key, '•')} {text}"
 
 
 class Inline:
@@ -21,7 +46,7 @@ class Inline:
         return self.ikb(text=text, **kwargs)
 
     def cancel_dl(self, text) -> types.InlineKeyboardMarkup:
-        return self.ikm([[self.ikb(text=text, callback_data=f"cancel_dl")]])
+        return self.ikm([[self.ikb(text="✕ " + text.split(" ", 1)[-1], callback_data=f"cancel_dl")]])
 
     def controls(
         self,
@@ -43,37 +68,41 @@ class Inline:
         if not remove:
             keyboard.append(
                 [
-                    self.btn("▶", "SUCCESS", callback_data=f"controls resume {chat_id}"),
-                    self.btn("⏸", "PRIMARY", callback_data=f"controls pause {chat_id}"),
-                    self.btn("🔁", None, callback_data=f"controls replay {chat_id}"),
-                    self.btn("⏭", "PRIMARY", callback_data=f"controls skip {chat_id}"),
-                    self.btn("⏹", "DANGER", callback_data=f"controls stop {chat_id}"),
+                    self.btn("▷", "SUCCESS", callback_data=f"controls resume {chat_id}"),
+                    self.btn("II", "PRIMARY", callback_data=f"controls pause {chat_id}"),
+                    self.btn("↻", None, callback_data=f"controls replay {chat_id}"),
+                    self.btn("‣I", "PRIMARY", callback_data=f"controls skip {chat_id}"),
+                    self.btn("▢", "DANGER", callback_data=f"controls stop {chat_id}"),
                 ]
             )
-            keyboard.append([self.ikb(text="➕ Playlist", callback_data=f"pl add {chat_id}")])
+            keyboard.append([self.ikb(text="✚ Playlist", callback_data=f"pl add {chat_id}")])
         return self.ikm(keyboard)
 
     def help_markup(
-        self, _lang: dict, back: bool = False, sudo: bool = False
+        self, _lang: dict, back: str = None, sudo: bool = False, page: int = 0
     ) -> types.InlineKeyboardMarkup:
+        # sudo/owner wale page aam users ko mat dikhao
+        items = [i for i in HELP_PAGES if sudo or i[0] not in ("sudo", "owner")]
+        pages = (len(items) + PER_PAGE - 1) // PER_PAGE
         if back:
-            rows = [
-                [
-                    self.btn(_lang["back"], "PRIMARY", callback_data="help back"),
-                    self.btn(_lang["close"], "DANGER", callback_data="help close"),
-                ]
-            ]
-        else:
-            cbs = ["admins", "auth", "blist", "lang", "ping", "play", "queue", "stats", "sudo", "extra", "owner", "channel", "new"]
-            buttons = [
-                self.btn(_lang[f"help_{i}"], "SUCCESS" if cb == "new" else None, callback_data=f"help {cb}")
-                for i, cb in enumerate(cbs)
-                # sudo/owner wale page aam users ko mat dikhao
-                if sudo or cb not in ("sudo", "owner")
-            ]
-            rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
-            rows.append([self.btn(_lang["close"], "DANGER", callback_data="help close")])
+            current = next((n // PER_PAGE for n, i in enumerate(items) if i[0] == back), 0)
+            return self.ikm([[
+                self.btn(label(_lang, "back"), "PRIMARY", callback_data=f"help back {current}"),
+                self.btn(label(_lang, "close"), "DANGER", callback_data="help close"),
+            ]])
 
+        page %= pages
+        buttons = [
+            self.btn(label(_lang, key, symbol), "SUCCESS" if cb == "new" else None, callback_data=f"help {cb}")
+            for cb, key, symbol in items[page * PER_PAGE: (page + 1) * PER_PAGE]
+        ]
+        rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+        rows.append([
+            self.ikb(text="« Back", callback_data=f"help page {(page - 1) % pages}"),
+            self.ikb(text=f"{page + 1} / {pages}", callback_data=f"help page {page}"),
+            self.ikb(text="Next »", callback_data=f"help page {(page + 1) % pages}"),
+        ])
+        rows.append([self.btn(label(_lang, "close"), "DANGER", callback_data="help close")])
         return self.ikm(rows)
 
     def lang_markup(self, _lang: str) -> types.InlineKeyboardMarkup:
@@ -81,7 +110,7 @@ class Inline:
 
         buttons = [
             self.ikb(
-                text=f"{name} ({code}) {'✔️' if code == _lang else ''}",
+                text=f"{'● ' if code == _lang else ''}{name} ({code})",
                 callback_data=f"lang_change {code}",
             )
             for code, name in langs.items()
@@ -92,7 +121,7 @@ class Inline:
     def ping_markup(self, text: str) -> types.InlineKeyboardMarkup | None:
         if not config.SUPPORT_CHAT:
             return None
-        return self.ikm([[self.ikb(text=text, url=config.SUPPORT_CHAT)]])
+        return self.ikm([[self.ikb(text="✦ " + text.split(" ", 1)[-1], url=config.SUPPORT_CHAT)]])
 
     def play_queued(
         self, chat_id: int, item_id: str, _text: str
@@ -101,74 +130,66 @@ class Inline:
             [
                 [
                     self.ikb(
-                        text=_text, callback_data=f"controls force {chat_id} {item_id}"
+                        text="▷ " + _text.split(" ", 1)[-1], callback_data=f"controls force {chat_id} {item_id}"
                     )
                 ]
             ]
         )
 
     def queue_markup(
-        self, chat_id: int, _text: str, playing: bool
+        self, chat_id: int, _text: str, playing: bool, page: int = 0, pages: int = 1
     ) -> types.InlineKeyboardMarkup:
         _action = "pause" if playing else "resume"
-        return self.ikm(
-            [[self.ikb(text=_text, callback_data=f"controls {_action} {chat_id} q")]]
-        )
+        symbol = "▷" if playing else "‖"
+        rows = [[self.btn(f"{symbol} {_text.split(' ', 1)[-1]}", "PRIMARY", callback_data=f"controls {_action} {chat_id} q")]]
+        if pages > 1:
+            rows.append([
+                self.ikb(text="«", callback_data=f"q {(page - 1) % pages} {chat_id}"),
+                self.ikb(text=f"{page + 1} / {pages}", callback_data=f"q {page} {chat_id}"),
+                self.ikb(text="»", callback_data=f"q {(page + 1) % pages} {chat_id}"),
+            ])
+        return self.ikm(rows)
 
     def settings_markup(
         self, lang: dict, admin_only: bool, cmd_delete: bool, language: str, chat_id: int
     ) -> types.InlineKeyboardMarkup:
-        return self.ikm(
-            [
-                [
-                    self.ikb(
-                        text=lang["play_mode"] + " ➜",
-                        callback_data="settings",
-                    ),
-                    self.ikb(text=admin_only, callback_data="settings play"),
-                ],
-                [
-                    self.ikb(
-                        text=lang["cmd_delete"] + " ➜",
-                        callback_data="settings",
-                    ),
-                    self.ikb(text=cmd_delete, callback_data="settings delete"),
-                ],
-                [
-                    self.ikb(
-                        text=lang["language"] + " ➜",
-                        callback_data="settings",
-                    ),
-                    self.ikb(text=lang_codes.get(language, language), callback_data="language"),
-                ],
-                [self.ikb(text=lang["more_settings"], callback_data="more")],
-            ]
-        )
+        def state(on):
+            return "● On" if on else "○ Off"
+
+        rows = [
+            [self.ikb(text=label(lang, key), callback_data="settings"), self.ikb(text=value, callback_data=data)]
+            for key, value, data in (
+                ("play_mode", state(admin_only), "settings play"),
+                ("cmd_delete", state(cmd_delete), "settings delete"),
+                ("language", lang_codes.get(language, language), "language"),
+            )
+        ]
+        rows.append([self.ikb(text=label(lang, "more_settings"), callback_data="more")])
+        rows.append([self.ikb(text="❖ Chat manager", callback_data="mg open")])
+        return self.ikm(rows)
 
     def start_key(
         self, lang: dict, private: bool = False
     ) -> types.InlineKeyboardMarkup:
         rows = [
-            [
-                self.btn(
-                    lang["add_me"], "SUCCESS",
-                    url=f"https://t.me/{app.username}?startgroup=true",
-                )
-            ],
-            [self.btn(lang["help"], "PRIMARY", callback_data="help")],
+            [self.btn(label(lang, "add_me"), "SUCCESS", url=f"https://t.me/{app.username}?startgroup=true")],
+            [self.btn(label(lang, "help"), "PRIMARY", callback_data="help")],
         ]
         links = [
-            self.ikb(text=lang[key], url=url)
-            for key, url in (("support", config.SUPPORT_CHAT), ("channel", config.SUPPORT_CHANNEL))
+            self.ikb(text=label(lang, key), url=url)
+            for key, url in (
+                ("support", config.SUPPORT_CHAT),
+                ("channel", config.SUPPORT_CHANNEL),
+                ("backup", config.BACKUP_CHAT),
+            )
             if url
         ]
-        if links:
-            rows.append(links)
+        rows += [links[i : i + 2] for i in range(0, len(links), 2)]
         if private:
             if config.SOURCE_URL:
-                rows.append([self.ikb(text=lang["source"], url=config.SOURCE_URL)])
+                rows.append([self.ikb(text=label(lang, "source"), url=config.SOURCE_URL)])
         else:
-            rows.append([self.ikb(text=lang["language"], callback_data="language")])
+            rows.append([self.ikb(text=label(lang, "language"), callback_data="language")])
         return self.ikm(rows)
 
     def mood_markup(self, moods: dict, user_id: int) -> types.InlineKeyboardMarkup:

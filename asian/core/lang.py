@@ -10,7 +10,7 @@ from pathlib import Path
 from pyrogram import errors
 
 from asian import config, db, logger
-from asian.core.style import style
+from asian.core.style import UNSTYLED, style
 
 lang_codes = {
     "ar": "العربية",
@@ -47,9 +47,17 @@ class Language:
                 languages[lang_code] = json.load(file)
         for code, strings in languages.items():
             languages[code] = {**languages["en"], **strings}
-        languages["en"] = {k: style(v, config.FONT_STYLE) for k, v in languages["en"].items()}
+        self.plain_en = languages["en"]
+        languages["en"] = self._styled()
         logger.info(f"Loaded languages: {', '.join(languages.keys())}")
         return languages
+
+    def _styled(self) -> dict:
+        return {k: v if k in UNSTYLED else style(v, config.FONT_STYLE) for k, v in self.plain_en.items()}
+
+    def apply_font(self) -> None:
+        """UI manager se font badalne par bina restart ke lagao."""
+        self.languages["en"] = self._styled()
 
     async def get_lang(self, chat_id: int) -> dict:
         lang_code = await db.get_lang(chat_id)

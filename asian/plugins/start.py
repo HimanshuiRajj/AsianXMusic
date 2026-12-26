@@ -6,6 +6,8 @@ import asyncio
 from pyrogram import enums, filters, types
 
 from asian import app, config, db, lang
+from asian.core import logbook
+from asian.core.style import fancy
 from asian.helpers import buttons, utils
 
 
@@ -20,11 +22,12 @@ async def _help(_, m: types.Message):
 
 
 FRAMES = [
-    "🎧",
-    "🎵 <b>Tuning in…</b>\n<code>▰▱▱▱▱▱</code>",
-    "🎶 <b>Loading the beats…</b>\n<code>▰▰▰▱▱▱</code>",
-    "🎼 <b>Warming up the speakers…</b>\n<code>▰▰▰▰▰▱</code>",
-    "✨ <b>Ready!</b>\n<code>▰▰▰▰▰▰</code>",
+    "✦",
+    "<b>✦ ᴄᴏɴɴᴇᴄᴛɪɴɢ</b>\n<code>▰▱▱▱▱▱▱▱</code>  12%",
+    "<b>♪ ᴛᴜɴɪɴɢ ɪɴ</b>\n<code>▰▰▰▱▱▱▱▱</code>  38%",
+    "<b>♫ ʟᴏᴀᴅɪɴɢ ʙᴇᴀᴛꜱ</b>\n<code>▰▰▰▰▰▱▱▱</code>  64%",
+    "<b>♬ ᴡᴀʀᴍɪɴɢ ꜱᴘᴇᴀᴋᴇʀꜱ</b>\n<code>▰▰▰▰▰▰▰▱</code>  88%",
+    "<b>❖ ʀᴇᴀᴅʏ</b>\n<code>▰▰▰▰▰▰▰▰</code>  100%",
 ]
 _file_ids: dict[str, str] = {}
 
@@ -48,7 +51,7 @@ async def _intro(message: types.Message) -> None:
 
 async def _send_start(message: types.Message, text: str, key, private: bool) -> None:
     media = config.START_IMG
-    animated = media.split("?")[0].lower().endswith((".mp4", ".gif"))
+    animated = config.START_ANIMATED
     send = message.reply_animation if animated else message.reply_photo
     try:
         sent = await send(_file_ids.get(media, media), caption=text, reply_markup=key, quote=not private)
@@ -73,7 +76,10 @@ async def start(_, message: types.Message):
 
     private = message.chat.type == enums.ChatType.PRIVATE
     _text = (
-        message.lang["start_pm"].format(utils.esc(message.from_user.first_name), utils.esc(app.name))
+        message.lang["start_pm"].format(
+            f'<a href="tg://user?id={message.from_user.id}">{utils.esc(fancy(message.from_user.first_name or ""))}</a>',
+            utils.esc(app.name),
+        )
         if private
         else message.lang["start_gp"].format(utils.esc(app.name))
     )
@@ -83,15 +89,14 @@ async def start(_, message: types.Message):
         await _intro(message)
     await _send_start(message, _text, key, private)
 
+    user = message.from_user
+    await logbook.log("start", (
+        f"<b>▷ Bot start</b>\n<blockquote>{user.mention} · <code>{user.id}</code>\n"
+        f"Chat: {'PM' if private else utils.esc(message.chat.title)} · <code>{message.chat.id}</code></blockquote>"
+    ))
     if private:
-        if await db.is_user(message.from_user.id):
-            return
-        await utils.send_log(message)
-        await db.add_user(message.from_user.id)
+        await db.add_user(user.id)
     else:
-        if await db.is_chat(message.chat.id):
-            return
-        await utils.send_log(message, True)
         await db.add_chat(message.chat.id)
 
 
@@ -119,7 +124,4 @@ async def _new_member(_, message: types.Message):
     await asyncio.sleep(3)
     for member in message.new_chat_members:
         if member.id == app.id:
-            if await db.is_chat(message.chat.id):
-                return
-            await utils.send_log(message, True)
             await db.add_chat(message.chat.id)

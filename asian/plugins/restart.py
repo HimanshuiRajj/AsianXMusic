@@ -35,12 +35,9 @@ async def _logger(_, m: types.Message):
     if m.command[1] not in ("on", "off"):
         return await m.reply_text(m.lang["logger_usage"].format(m.command[0]))
 
-    if m.command[1] == "on":
-        await db.set_logger(True)
-        await m.reply_text(m.lang["logger_on"])
-    else:
-        await db.set_logger(False)
-        await m.reply_text(m.lang["logger_off"])
+    state = m.command[1] == "on"
+    await db.set_setting(0, "log_play", state)
+    await m.reply_text(m.lang["logger_on" if state else "logger_off"])
 
 
 _pending: list = []

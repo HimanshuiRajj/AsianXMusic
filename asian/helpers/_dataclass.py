@@ -20,6 +20,7 @@ class Media:
     time: int = 0
     user: str = None
     video: bool = False
+    auto: bool = False  # autoplay ne joda
 
 
 @dataclass
@@ -39,3 +40,4 @@ class Track:
     user: str = None
     view_count: str = None
     video: bool = False
+    auto: bool = False  # autoplay ne joda

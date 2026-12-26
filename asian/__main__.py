@@ -11,6 +11,7 @@ from pyrogram import types
 
 from asian import (vc, app, config, db, logger,
                    stop, thumb, userbot, yt)
+from asian.core import logbook, ui
 from asian.plugins import all_modules
 
 
@@ -32,13 +33,14 @@ async def idle():
 
 MEMBER = {
     "play": "🎵 Play audio", "vplay": "🎬 Play video", "mood": "🎭 Songs by mood", "now": "🎧 Current track",
-    "queue": "📜 Upcoming tracks", "song": "📥 Download a song", "lyrics": "📝 Find lyrics",
+    "queue": "📜 Upcoming tracks", "id": "◉ User and chat ID", "info": "✦ User info", "song": "📥 Download a song", "lyrics": "📝 Find lyrics",
     "playlist": "💾 Your saved songs", "doctor": "🩺 Fix playback problems", "help": "📖 All commands",
 }
 ADMIN = {
     "pause": "⏸ Pause", "resume": "▶️ Resume", "skip": "⏭ Next track", "stop": "⏹ End stream",
     "volume": "🔊 Volume 1-200", "sleep": "😴 Sleep timer", "autoplay": "♾ Autoplay on/off",
     "settings": "⚙️ Chat settings",
+    "manage": "❖ Welcome and video chat alerts", "radio": "♾ Endless mix from a song",
 }
 PRIVATE = {
     "start": "🚀 Start the bot", "help": "📖 All commands", "song": "📥 Download a song",
@@ -46,7 +48,8 @@ PRIVATE = {
 }
 SUDO = {
     "stats": "📊 Stats", "activevc": "📞 Active calls", "broadcast": "📣 Broadcast",
-    "maintenance": "🛠 Maintenance on/off", "logs": "📄 Log file", "restart": "🔄 Restart",
+    "maintenance": "🛠 Maintenance on/off",
+    "ui": "❖ UI manager (owner)", "logmanager": "≣ Log manager (owner)", "groups": "◉ Group status (owner)", "logs": "📄 Log file", "restart": "🔄 Restart",
 }
 
 
@@ -90,6 +93,9 @@ async def main():
     app.bl_users.update(await db.get_list("gbans"))
     logger.info(f"Loaded {len(app.sudoers)} sudo users.")
 
+    await ui.load()
+    logbook.start()
+    await logbook.log("boot", f"<b>❖ Boot report</b>\n<blockquote>Modules: {len(all_modules)}\nGroups: {len(db.chats)} · Users: {len(db.users)}\nSudo: {len(app.sudoers)}</blockquote>")
     await set_commands()
     await idle()
     await stop()

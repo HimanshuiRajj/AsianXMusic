@@ -8,8 +8,8 @@ B = types.InlineKeyboardButton
 
 
 def _tabs() -> list:
-    return [B("🌍 Global", callback_data="top global"), B("👥 Group", callback_data="top chat"),
-            B("👤 Mine", callback_data="top user")]
+    return [B("◉ Global", callback_data="top global"), B("❖ Group", callback_data="top chat"),
+            B("✦ Mine", callback_data="top user")]
 
 
 @app.on_message(filters.command(["toptracks", "top"]) & ~app.bl_users)
@@ -35,7 +35,7 @@ async def _top_cb(_, query: types.CallbackQuery):
     # group mein tap karke seedha play (assistant pehle se call mein ho to)
     if chat.type == enums.ChatType.SUPERGROUP and await db.get_call(chat.id):
         rows = [
-            [B(f"▶ {t['title']}", callback_data=f"pick 0 {tid} {chat.id} 0")]
+            [B(f"▷ {t['title']}", callback_data=f"pick 0 {tid} {chat.id} 0")]
             for tid, t in top
             if not await db.get_play_mode(chat.id)
         ]

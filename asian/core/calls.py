@@ -16,6 +16,7 @@ from pytgcalls.pytgcalls_session import PyTgCallsSession
 
 from asian import (app, config, db, lang, logger,
                    queue, thumb, userbot, yt)
+from asian.core import radio
 from asian.helpers import Media, Track, buttons, utils
 
 
@@ -48,6 +49,7 @@ class TgCall(PyTgCalls):
         for item in items:
             self.cleanup(item)
         self.switching.discard(chat_id)
+        radio.forget(chat_id)
         if timer := self.sleepers.pop(chat_id, None):
             timer.cancel()
         await db.remove_call(chat_id)
@@ -119,7 +121,7 @@ class TgCall(PyTgCalls):
                     db.video_calls.add(chat_id)
                 else:
                     db.video_calls.discard(chat_id)
-                if getattr(media, "channel_name", None):
+                if getattr(media, "channel_name", None) and not media.auto:
                     await db.add_top(chat_id, media.user_id, media.id, media.title)
                 text = _lang["play_media"].format(
                     media.url,
@@ -160,6 +162,7 @@ class TgCall(PyTgCalls):
                         await client.change_volume_call(chat_id, volume)
                     except Exception:
                         pass
+                radio.start(chat_id, media)
             return True
         except FileNotFoundError:
             await message.edit_text(_lang["error_no_file"].format(config.SUPPORT_CHAT or "#"))
@@ -185,29 +188,6 @@ class TgCall(PyTgCalls):
         """User ka skip: loop band karke agla gaana (warna wahi repeat hota)."""
         await db.set_loop(chat_id, 0)
         await self.play_next(chat_id)
-
-    async def autoplay(self, chat_id: int, last) -> Track | None:
-        """Queue khatam hone par milta-julta gaana, sirf jab koi sun raha ho."""
-        if not isinstance(last, Track) or not last.channel_name or last.live:
-            return None
-        if not await db.get_setting(db.out(chat_id), "autoplay", False):
-            return None
-        try:
-            client = await db.get_assistant(chat_id)
-            if len(await client.get_participants(chat_id)) < 2:
-                return None
-        except Exception:
-            return None
-        history = queue.history[chat_id]
-        history.append(last.id)
-        for query in (f"{last.title} {last.channel_name}", f"{last.channel_name} songs"):
-            for track in await yt.results(query, 10, last.video):
-                if track.id in history or not 0 < track.duration_sec <= config.DURATION_LIMIT:
-                    continue
-                history.append(track.id)
-                track.user, track.user_id = app.mention, app.id
-                return track
-        return None
 
     async def replay(self, chat_id: int) -> None:
         if not await db.get_call(chat_id):
@@ -251,8 +231,9 @@ class TgCall(PyTgCalls):
 
             if current and current is not media:
                 self.cleanup(current)
-            if not media and (media := await self.autoplay(chat_id, current)):
-                queue.add(chat_id, media)
+            if not media:
+                await radio.refill(chat_id, seed=current)
+                media = queue.get_current(chat_id)
             if not media:
                 return await self.stop(chat_id)
 

@@ -32,7 +32,7 @@ async def _carbon(text: str, user_id: int) -> str | None:
 
 def _menu(owner: int) -> types.InlineKeyboardMarkup:
     return types.InlineKeyboardMarkup([
-        [B("▶ Audio", callback_data=f"pl play {owner} 0"), B("▶ Video", callback_data=f"pl play {owner} 1")],
+        [B("▷ Audio", callback_data=f"pl play {owner} 0"), B("▷ Video", callback_data=f"pl play {owner} 1")],
     ])
 
 
@@ -54,8 +54,8 @@ async def _playlist(_, m: types.Message):
 
 async def _delete_markup(user_id: int) -> types.InlineKeyboardMarkup:
     tracks = await db.get_playlist(user_id)
-    rows = [[B(f"🗑 {t['title']}", callback_data=f"pl del {tid}")] for tid, t in list(tracks.items())[:50]]
-    rows.append([B("🗑 Delete all", callback_data="pl clear")])
+    rows = [[B(f"✕ {t['title']}", callback_data=f"pl del {tid}")] for tid, t in list(tracks.items())[:50]]
+    rows.append([B("✕ Delete all", callback_data="pl clear")])
     return types.InlineKeyboardMarkup(rows)
 
 

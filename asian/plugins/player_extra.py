@@ -118,14 +118,3 @@ async def _clear(_, m: types.Message):
     for item in items:
         vc.cleanup(item)
     await m.reply_text(m.lang["queue_cleared"].format(len(items)))
-
-
-@app.on_message(filters.command(["autoplay"]) & filters.group & ~app.bl_users)
-@lang.language()
-@admin_check
-async def _autoplay(_, m: types.Message):
-    state = m.command[1].lower() if len(m.command) == 2 else ""
-    if state not in ("on", "off"):
-        return await m.reply_text(m.lang["usage"].format("/autoplay on|off"))
-    await db.set_setting(m.chat.id, "autoplay", state == "on")
-    await m.reply_text(m.lang[f"autoplay_{state}"])

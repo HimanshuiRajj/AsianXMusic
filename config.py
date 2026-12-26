@@ -22,7 +22,9 @@ class Config:
 
         self.LOGGER_ID = _int("LOGGER_ID")
         # ek ya zyada owner, space se alag
-        self.OWNER_ID = [int(x) for x in (getenv("OWNER_ID") or "").split()]
+        self.OWNER_ID = [int(x) for x in (getenv("OWNER_ID") or "").replace(",", " ").split()]
+        # co-owner / sudo (env wale /rmsudo se nahi hatte)
+        self.SUDO_USERS = [int(x) for x in (getenv("SUDO_USERS") or "").replace(",", " ").split()]
 
         self.SESSIONS = [
             s for s in (getenv(k) for k in ("SESSION", "SESSION2", "SESSION3", "SESSION4", "SESSION5")) if s
@@ -30,7 +32,10 @@ class Config:
 
         self.DURATION_LIMIT = _int("DURATION_LIMIT", 60) * 60
         self.SONG_DURATION_LIMIT = _int("SONG_DURATION_LIMIT", 30) * 60
-        self.QUEUE_LIMIT = _int("QUEUE_LIMIT", 20)
+        self.QUEUE_LIMIT = _int("QUEUE_LIMIT", 50)
+        # autoplay: list itne gaano tak bharo, aur isse kam hote hi dobara bharo
+        self.AUTOPLAY_POOL = max(_int("AUTOPLAY_POOL", 50), 1)
+        self.AUTOPLAY_MIN = min(_int("AUTOPLAY_MIN", 35), self.AUTOPLAY_POOL)
         self.PLAYLIST_LIMIT = _int("PLAYLIST_LIMIT", 20)
         self.SERVER_PLAYLIST_LIMIT = _int("SERVER_PLAYLIST_LIMIT", 50)
         self.VIDEO_STREAM_LIMIT = _int("VIDEO_STREAM_LIMIT", 5)
@@ -55,6 +60,7 @@ class Config:
         # Sab optional: khali chhoda to button nahi dikhega
         self.SUPPORT_CHANNEL = getenv("SUPPORT_CHANNEL") or ""
         self.SUPPORT_CHAT = getenv("SUPPORT_CHAT") or ""
+        self.BACKUP_CHAT = getenv("BACKUP_CHAT") or ""
         self.SOURCE_URL = getenv("SOURCE_URL") or ""
         # assistant sirf in chats ko khud join karega (default: koi nahi)
         self.ASSISTANT_JOIN = (getenv("ASSISTANT_JOIN") or "").split()
@@ -66,6 +72,7 @@ class Config:
         self.PING_IMG = getenv("PING_IMG") or "asian/assets/ping.png"
         self.START_IMG = getenv("START_IMG") or "asian/assets/start.mp4"
         self.START_ANIMATION = _bool("START_ANIMATION", True)
+        self.START_ANIMATED = self.START_IMG.split("?")[0].lower().endswith((".mp4", ".gif"))
 
         self.COOKIES_URL = [u for u in (getenv("COOKIES_URL") or "").split() if u.startswith("https://")]
         self.SPOTIFY_CLIENT_ID = getenv("SPOTIFY_CLIENT_ID") or ""

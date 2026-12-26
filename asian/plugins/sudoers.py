@@ -5,7 +5,7 @@
 
 from pyrogram import filters, types
 
-from asian import app, db, lang
+from asian import app, config, db, lang
 from asian.helpers import utils
 
 
@@ -24,7 +24,7 @@ async def _sudo(_, m: types.Message):
         await db.add_sudo(user.id)
         await m.reply_text(m.lang["sudo_added"].format(user.mention))
     else:
-        if user.id not in app.sudoers or user.id in app.owner:
+        if user.id not in app.sudoers or user.id in app.owner or user.id in config.SUDO_USERS:
             return await m.reply_text(m.lang["sudo_not"].format(user.mention))
 
         app.sudoers.discard(user.id)
@@ -43,7 +43,7 @@ async def _listsudo(_, m: types.Message):
     if not o_mention:
         o_mention = ", ".join(u.mention for u in await app.get_users(app.owner))
     txt = m.lang["sudo_owner"].format(o_mention)
-    sudoers = await db.get_sudoers()
+    sudoers = list(dict.fromkeys(config.SUDO_USERS + await db.get_sudoers()))
     if sudoers:
         txt += m.lang["sudo_users"]
 

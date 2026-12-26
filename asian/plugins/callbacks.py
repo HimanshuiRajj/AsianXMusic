@@ -122,10 +122,13 @@ async def _help(_, query: types.CallbackQuery):
     if len(data) == 1:
         return await query.answer(url=f"https://t.me/{app.username}?start=help")
 
-    if data[1] == "back":
+    sudo = query.from_user.id in app.sudoers
+    if data[1] in ("back", "page"):
+        page = int(data[2]) if len(data) > 2 and data[2].isdigit() else 0
+        await query.answer()
         return await query.edit_message_text(
             text=query.lang["help_menu"],
-            reply_markup=buttons.help_markup(query.lang, sudo=query.from_user.id in app.sudoers),
+            reply_markup=buttons.help_markup(query.lang, sudo=sudo, page=page),
         )
     elif data[1] == "close":
         try:
@@ -139,7 +142,7 @@ async def _help(_, query: types.CallbackQuery):
 
     await query.edit_message_text(
         text=query.lang[f"help_{data[1]}"],
-        reply_markup=buttons.help_markup(query.lang, True),
+        reply_markup=buttons.help_markup(query.lang, back=data[1], sudo=sudo),
     )
 
 

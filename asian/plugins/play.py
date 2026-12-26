@@ -4,19 +4,26 @@
 
 from pyrogram import StopPropagation, filters, types
 
-from asian import app, config, db, lang, logger, platforms, tg, yt
+from asian import app, config, db, lang, logger, platforms, queue, tg, yt
+from asian.core import radio
 from asian.helpers import Media, utils
 from asian.helpers._play import checkUB
 from asian.helpers._player import enqueue
 
 PLAY = ["play", "playforce", "vplay", "vplayforce", "cplay", "cplayforce", "cvplay", "cvplayforce",
-        "stream", "cstream", "streamforce"]
+        "stream", "cstream", "streamforce", "radio"]
 
 
 @app.on_message(filters.command(PLAY) & filters.group & ~app.bl_users)
 @lang.language()
 @checkUB
 async def play_hndlr(_, m: types.Message, chat_id: int, force: bool, video: bool, url: str | None, query: str):
+    if m.command[0].lower() == "radio":
+        # radio poore chat ki setting badalta hai, isliye sirf admin
+        uid = m.from_user.id
+        if uid not in app.sudoers and uid not in await db.get_admins(m.chat.id):
+            return await m.reply_text(m.lang["user_no_perms"])
+        await db.set_setting(m.chat.id, "autoplay", True)
     sent = await m.reply_text(m.lang["play_searching"])
     replied = m.reply_to_message
     is_stream = "stream" in m.command[0]
@@ -74,6 +81,8 @@ async def play_hndlr(_, m: types.Message, chat_id: int, force: bool, video: bool
         return await sent.edit_text(m.lang["play_error"].format(type(ex).__name__))
 
     await enqueue(m, sent, chat_id, items, m.from_user, force)
+    if m.command[0].lower() == "radio" and (current := queue.get_current(chat_id)):
+        await radio.refill(chat_id, seed=current)
 
 
 def _pick_markup(results, user_id: int, chat_id: int, video: bool):

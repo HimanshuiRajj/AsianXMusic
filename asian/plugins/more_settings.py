@@ -2,6 +2,7 @@ from pyrogram import filters, types
 
 from asian import app, db, lang
 from asian.helpers import admin_check
+from asian.plugins.autoplay import _clear_auto
 
 AUDIO = ["HIGH", "MEDIUM", "LOW", "STUDIO"]
 VIDEO = ["HD_720p", "SD_480p", "SD_360p", "FHD_1080p"]
@@ -21,8 +22,9 @@ async def _markup(chat_id: int) -> types.InlineKeyboardMarkup:
     rows = []
     for key, (label, _, default) in OPTIONS.items():
         value = await db.get_setting(chat_id, key, default)
-        shown = {True: "✅", False: "❌"}.get(value, value)
+        shown = {True: "● On", False: "○ Off"}.get(value, value)
         rows.append([types.InlineKeyboardButton(f"{label}: {shown}", callback_data=f"opt {key}")])
+    rows.append([types.InlineKeyboardButton("❖ Chat manager", callback_data="mg open")])
     return types.InlineKeyboardMarkup(rows)
 
 
@@ -35,6 +37,9 @@ async def _options(_, query: types.CallbackQuery):
         key = query.data.split()[1]
         _, choices, default = OPTIONS[key]
         current = await db.get_setting(chat_id, key, default)
-        await db.set_setting(chat_id, key, choices[(choices.index(current) + 1) % len(choices)])
+        value = choices[(choices.index(current) + 1) % len(choices)]
+        await db.set_setting(chat_id, key, value)
+        if key == "autoplay" and not value:
+            _clear_auto(chat_id)
     await query.answer()
     await query.edit_message_reply_markup(reply_markup=await _markup(chat_id))

@@ -24,7 +24,7 @@ class Bot(pyrogram.Client):
         self.owner = config.OWNER_ID
         self.logger = config.LOGGER_ID
         self.bl_users = pyrogram.filters.user()
-        self.sudoers = pyrogram.filters.user(self.owner)
+        self.sudoers = pyrogram.filters.user(self.owner + config.SUDO_USERS)
         self.owners = pyrogram.filters.user(self.owner)
 
     async def boot(self):
@@ -41,7 +41,10 @@ class Bot(pyrogram.Client):
         self.mention = f'<a href="tg://user?id={self.id}">{html.escape(self.name)}</a>'
 
         # Telegram profile ka naam bhi badlo (sirf jab alag ho: Telegram rate limit lagata hai)
-        if config.BOT_NAME and config.BOT_NAME != self.me.first_name:
+        # /ui se naam rakha ho to env wala naam usko overwrite na kare
+        from asian import db
+
+        if config.BOT_NAME and config.BOT_NAME != self.me.first_name and not await db.get_setting(0, "ui_name"):
             try:
                 await self.set_bot_name(config.BOT_NAME)
             except Exception as ex:
