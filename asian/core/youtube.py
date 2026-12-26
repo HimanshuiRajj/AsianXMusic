@@ -197,7 +197,8 @@ class YouTube:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 try:
                     ydl.download([url])
-                except (yt_dlp.utils.DownloadError, yt_dlp.utils.ExtractorError):
+                except (yt_dlp.utils.DownloadError, yt_dlp.utils.ExtractorError) as ex:
+                    logger.warning("Download failed: %s", ex)
                     return None
                 except Exception as ex:
                     logger.warning("Download failed: %s", ex)
