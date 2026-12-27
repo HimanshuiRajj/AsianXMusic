@@ -4,7 +4,9 @@ from pyrogram import enums, filters, types
 
 from asian import app, db, lang
 
-B = types.InlineKeyboardButton
+from asian.helpers import buttons
+
+B = buttons.btn
 
 
 def _tabs() -> list:

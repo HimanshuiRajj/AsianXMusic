@@ -8,6 +8,7 @@ import yt_dlp
 from pyrogram import filters, types
 
 from asian import app, config, lang, logger, yt
+from asian.helpers import buttons
 from asian.helpers import utils
 
 QUALITY = {
@@ -34,7 +35,7 @@ async def _song(_, m: types.Message):
 
     kind = "a" if m.command[0] == "song" else "v"
     rows = [[
-        types.InlineKeyboardButton(name, callback_data=f"song {kind} {name} {track.id} {m.from_user.id}")
+        buttons.btn(name, callback_data=f"song {kind} {name} {track.id} {m.from_user.id}")
         for name in QUALITY[kind]
     ]]
     await sent.edit_text(

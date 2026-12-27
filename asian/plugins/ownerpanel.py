@@ -8,7 +8,9 @@ from asian import app, config, db, lang
 from asian.core import logbook, ui
 from asian.core.style import FONTS
 
-B = types.InlineKeyboardButton
+from asian.helpers import buttons
+
+B = buttons.btn
 FONT_CHOICES = [*FONTS, "normal"]
 SWITCHES = {"ui_colors": "Button colours", "ui_anim": "Start animation", "ui_thumb": "Thumbnails"}
 PER_PAGE = 8

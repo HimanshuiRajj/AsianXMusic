@@ -6,7 +6,9 @@ from asian import app, config, db, lang, queue, vc
 from asian.core import radio
 from asian.helpers import utils
 
-B = types.InlineKeyboardButton
+from asian.helpers import buttons
+
+B = buttons.btn
 PER_PAGE = 10
 
 

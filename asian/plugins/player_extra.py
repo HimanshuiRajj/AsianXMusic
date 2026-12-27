@@ -2,6 +2,7 @@
 
 from pyrogram import filters, types
 
+from asian.plugins.gm_mod import MEMBER_TARGET
 from asian import app, db, lang, queue, vc
 from asian.helpers import admin_check, buttons, can_manage_vc, utils
 from asian.helpers._chat import with_chat
@@ -54,7 +55,7 @@ async def _volume(_, m: types.Message):
     await m.reply_text(m.lang["volume_set"].format(value))
 
 
-@app.on_message(_cmd("mute", "unmute"))
+@app.on_message(_cmd("mute", "unmute") & ~MEMBER_TARGET)
 @lang.language()
 @can_manage_vc
 @with_chat

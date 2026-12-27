@@ -5,10 +5,10 @@
 
 import re
 
-from pyrogram import errors, filters, types
+from pyrogram import enums, errors, filters, types
 
 from asian import vc, app, db, lang, queue, tg, yt
-from asian.helpers import admin_check, buttons, can_manage_vc
+from asian.helpers import admin_check, buttons, can_manage_vc, utils
 
 
 @app.on_callback_query(filters.regex(r"^cancel_dl") & ~app.bl_users)
@@ -119,17 +119,28 @@ async def _controls(_, query: types.CallbackQuery):
 @lang.language()
 async def _help(_, query: types.CallbackQuery):
     data = query.data.split()
+    private = query.message.chat.type == enums.ChatType.PRIVATE
     if len(data) == 1:
-        return await query.answer(url=f"https://t.me/{app.username}?start=help")
+        # group mein PM par bhejo, PM mein usi message par menu kholo
+        if not private:
+            return await query.answer(url=f"https://t.me/{app.username}?start=help")
+        data.append("back")
 
     sudo = query.from_user.id in app.sudoers
     owner = query.from_user.id in app.owner
+    if data[1] == "home":
+        await query.answer()
+        name = f'<a href="tg://user?id={query.from_user.id}">{utils.esc(query.from_user.first_name or "")}</a>'
+        return await query.edit_message_text(
+            query.lang["start_pm"].format(name, utils.esc(app.name)),
+            reply_markup=buttons.start_key(query.lang, True),
+        )
     if data[1] in ("back", "page"):
         page = int(data[2]) if len(data) > 2 and data[2].isdigit() else 0
         await query.answer()
         return await query.edit_message_text(
             text=query.lang["help_menu"],
-            reply_markup=buttons.help_markup(query.lang, sudo=sudo, owner=owner, page=page),
+            reply_markup=buttons.help_markup(query.lang, sudo=sudo, owner=owner, page=page, private=private),
         )
     elif data[1] == "close":
         try:

@@ -17,18 +17,12 @@ async def _help(_, m: types.Message):
     uid = m.from_user.id if m.from_user else 0
     await utils.send_photo(
         m, config.HELP_IMG, m.lang["help_menu"],
-        buttons.help_markup(m.lang, sudo=uid in app.sudoers, owner=uid in app.owner),
+        buttons.help_markup(m.lang, sudo=uid in app.sudoers, owner=uid in app.owner, private=True),
     )
 
 
-FRAMES = [
-    "✦",
-    "<b>✦ ᴄᴏɴɴᴇᴄᴛɪɴɢ</b>\n<code>▰▱▱▱▱▱▱▱</code>  12%",
-    "<b>♪ ᴛᴜɴɪɴɢ ɪɴ</b>\n<code>▰▰▰▱▱▱▱▱</code>  38%",
-    "<b>♫ ʟᴏᴀᴅɪɴɢ ʙᴇᴀᴛꜱ</b>\n<code>▰▰▰▰▰▱▱▱</code>  64%",
-    "<b>♬ ᴡᴀʀᴍɪɴɢ ꜱᴘᴇᴀᴋᴇʀꜱ</b>\n<code>▰▰▰▰▰▰▰▱</code>  88%",
-    "<b>❖ ʀᴇᴀᴅʏ</b>\n<code>▰▰▰▰▰▰▰▰</code>  100%",
-]
+# akela emoji Telegram mein bada dikhta hai
+FRAMES = ["🎧", "🎶", "⚡", "🔥", "💫", "🥀"]
 _file_ids: dict[str, str] = {}
 
 
@@ -41,7 +35,7 @@ async def _intro(message: types.Message) -> None:
     try:
         msg = await message.reply_text(FRAMES[0], quote=False)
         for frame in FRAMES[1:]:
-            await asyncio.sleep(0.45)
+            await asyncio.sleep(0.6)
             await msg.edit_text(frame)
         await asyncio.sleep(0.3)
         await msg.delete()
@@ -51,12 +45,17 @@ async def _intro(message: types.Message) -> None:
 
 async def _send_start(message: types.Message, text: str, key, private: bool) -> None:
     media = config.START_IMG if private else config.START_GROUP_IMG
-    animated = private and config.START_ANIMATED
-    send = message.reply_animation if animated else message.reply_photo
+    path = media.split("?")[0].lower()
+    if path.endswith(".mp4"):
+        send, kind = message.reply_video, "video"
+    elif private and config.START_ANIMATED:
+        send, kind = message.reply_animation, "animation"
+    else:
+        send, kind = message.reply_photo, None
     try:
         sent = await send(_file_ids.get(media, media), caption=text, reply_markup=key, quote=not private)
-        if animated and sent.animation:
-            _file_ids[media] = sent.animation.file_id
+        if kind and getattr(sent, kind):
+            _file_ids[media] = getattr(sent, kind).file_id
     except Exception:
         # group mein GIF/photo band ho to sirf text
         await message.reply_text(text, reply_markup=key, quote=not private)

@@ -10,7 +10,9 @@ from asian import app, db, lang, logger, tasks, userbot
 from asian.helpers import admin_check
 from asian.helpers._play import ensure_assistant
 
-B = types.InlineKeyboardButton
+from asian.helpers import buttons
+
+B = buttons.btn
 OPTIONS = {
     "welcome": "Welcome message",
     "join_info": "Join info",
@@ -40,7 +42,7 @@ def _title(chat) -> str:
     )
 
 
-@app.on_message(filters.command(["manage", "welcome"]) & filters.group & ~app.bl_users)
+@app.on_message(filters.command(["manage"]) & filters.group & ~app.bl_users)
 @lang.language()
 @admin_check
 async def _manage(_, m: types.Message):
@@ -70,86 +72,6 @@ async def _manage_cb(_, query: types.CallbackQuery):
         _snapshots.pop(chat.id, None)
         query.message.lang = query.lang
         await ensure_assistant(query.message, chat.id)
-
-
-@app.on_message(filters.command(["setwelcome", "setleave", "resetwelcome"]) & filters.group & ~app.bl_users)
-@lang.language()
-@admin_check
-async def _set_text(_, m: types.Message):
-    command = m.command[0].lower()
-    if command == "resetwelcome":
-        await db.set_setting(m.chat.id, "welcome_text", None)
-        await db.set_setting(m.chat.id, "leave_text", None)
-        return await m.reply_text(m.lang["done"])
-    reply = m.reply_to_message
-    if reply and (reply.text or reply.caption):
-        body = (reply.text or reply.caption).html
-    else:
-        parts = m.text.html.split(maxsplit=1)
-        body = parts[1] if len(parts) > 1 else ""
-    if not body or len(body) > 1500:
-        return await m.reply_text(m.lang["usage"].format(f"/{command} text (max 1500)"))
-    key, option = ("welcome_text", "welcome") if command == "setwelcome" else ("leave_text", "leave_info")
-    await db.set_setting(m.chat.id, key, body)
-    await db.set_setting(m.chat.id, option, True)
-    await m.reply_text(m.lang["done"])
-
-
-# ---------- member join / leave (events.py se call hota hai) ----------
-
-def _fill(template: str, user, chat, count) -> str:
-    values = {
-        "{mention}": user.mention,
-        "{name}": html.escape(user.first_name or ""),
-        "{id}": str(user.id),
-        "{username}": f"@{user.username}" if user.username else "none",
-        "{chat}": html.escape(chat.title or ""),
-        "{count}": str(count or "?"),
-    }
-    for key, value in values.items():
-        template = template.replace(key, value)
-    return template
-
-
-_last_welcome: dict[int, int] = {}
-
-
-async def member_changed(chat, user, joined: bool) -> None:
-    text_on = joined and await db.get_setting(chat.id, "welcome", False)
-    info_on = await db.get_setting(chat.id, "join_info" if joined else "leave_info", False)
-    custom = await db.get_setting(chat.id, "welcome_text" if joined else "leave_text")
-    if not (text_on or info_on):
-        return
-    try:
-        count = await app.get_chat_members_count(chat.id)
-    except Exception:
-        count = None
-
-    parts = []
-    if joined:
-        if text_on:
-            parts.append(_fill(custom or WELCOME, user, chat, count))
-    else:
-        parts.append(_fill(custom or GOODBYE, user, chat, count))
-    if joined and info_on:
-        parts.append(_fill(
-            "◉ <b>Join info</b>\n<blockquote>Name: {mention}\nID: <code>{id}</code>\n"
-            "Username: {username}\nMembers: <b>{count}</b></blockquote>", user, chat, count))
-    elif not joined:
-        parts.append(_fill("<blockquote>ID: <code>{id}</code> · Members: <b>{count}</b></blockquote>", user, chat, count))
-
-    try:
-        sent = await app.send_message(chat.id, "\n".join(parts))
-    except Exception as ex:
-        return logger.warning("Could not send a member message: %s", type(ex).__name__)
-    if joined:
-        # purana welcome hata do taaki chat na bhare
-        if old := _last_welcome.get(chat.id):
-            try:
-                await app.delete_messages(chat.id, old)
-            except Exception:
-                pass
-        _last_welcome[chat.id] = sent.id
 
 
 # ---------- video chat start / end ----------

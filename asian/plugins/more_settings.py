@@ -1,6 +1,7 @@
 from pyrogram import filters, types
 
 from asian import app, db, lang
+from asian.helpers import buttons
 from asian.helpers import admin_check
 from asian.plugins.autoplay import _clear_auto
 
@@ -23,8 +24,8 @@ async def _markup(chat_id: int) -> types.InlineKeyboardMarkup:
     for key, (label, _, default) in OPTIONS.items():
         value = await db.get_setting(chat_id, key, default)
         shown = {True: "● On", False: "○ Off"}.get(value, value)
-        rows.append([types.InlineKeyboardButton(f"{label}: {shown}", callback_data=f"opt {key}")])
-    rows.append([types.InlineKeyboardButton("❖ Chat manager", callback_data="mg open")])
+        rows.append([buttons.btn(f"{label}: {shown}", callback_data=f"opt {key}")])
+    rows.append([buttons.btn("❖ Chat manager", callback_data="mg open")])
     return types.InlineKeyboardMarkup(rows)
 
 

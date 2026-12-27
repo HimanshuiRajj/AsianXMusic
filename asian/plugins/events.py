@@ -6,7 +6,7 @@ from pyrogram import enums, types
 
 from asian import app, db, vc
 from asian.core import logbook
-from asian.plugins.manager import member_changed
+from asian.plugins.gm_greet import member_changed
 
 S = enums.ChatMemberStatus
 

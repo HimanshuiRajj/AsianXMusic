@@ -59,7 +59,9 @@ class Config:
 
         # Sab optional: khali chhoda to button nahi dikhega
         self.SUPPORT_CHANNEL = getenv("SUPPORT_CHANNEL") or ""
-        self.SUPPORT_CHAT = getenv("SUPPORT_CHAT") or ""
+        self.SUPPORT_CHAT = getenv("SUPPORT_CHAT") or "https://t.me/+b0lPcd9dy5kxOWJl"
+        # Developer button (bina @)
+        self.OWNER_USERNAME = (getenv("OWNER_USERNAME") or "Aadddiiiiiiiiiiiiiiiii").lstrip("@")
         self.BACKUP_CHAT = getenv("BACKUP_CHAT") or ""
         self.SOURCE_URL = getenv("SOURCE_URL") or ""
         # assistant sirf in chats ko khud join karega (default: koi nahi)
@@ -69,11 +71,12 @@ class Config:
 
         # har screen ki alag image; env se URL dekar badal sakte hain
         for key, file in (
-            ("DEFAULT_THUMB", "default"), ("PING_IMG", "ping"), ("START_IMG", "start"),
+            ("DEFAULT_THUMB", "default"), ("PING_IMG", "ping"), 
             ("START_GROUP_IMG", "start_group"), ("HELP_IMG", "help"), ("STATS_IMG", "stats"),
             ("MOOD_IMG", "mood"), ("PLAYLIST_IMG", "playlist"),
         ):
             setattr(self, key, getenv(key) or f"asian/assets/{file}.jpg")
+        self.START_IMG = getenv("START_IMG") or "asian/assets/start.mp4"
         self.START_ANIMATION = _bool("START_ANIMATION", True)
         self.START_ANIMATED = self.START_IMG.split("?")[0].lower().endswith((".mp4", ".gif"))
 

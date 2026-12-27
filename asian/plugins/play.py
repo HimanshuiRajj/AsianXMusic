@@ -5,6 +5,7 @@
 from pyrogram import StopPropagation, filters, types
 
 from asian import app, config, db, lang, logger, platforms, queue, tg, yt
+from asian.helpers import buttons
 from asian.core import radio
 from asian.helpers import Media, utils
 from asian.helpers._play import checkUB
@@ -87,7 +88,7 @@ async def play_hndlr(_, m: types.Message, chat_id: int, force: bool, video: bool
 
 def _pick_markup(results, user_id: int, chat_id: int, video: bool):
     rows = [
-        [types.InlineKeyboardButton(
+        [buttons.btn(
             text=f"{t.title} ({t.duration})",
             callback_data=f"pick {user_id} {t.id} {chat_id} {int(video)}",
         )]

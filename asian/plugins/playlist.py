@@ -11,7 +11,9 @@ from asian.helpers import Track, utils
 from asian.helpers._play import ensure_assistant
 from asian.helpers._player import enqueue
 
-B = types.InlineKeyboardButton
+from asian.helpers import buttons
+
+B = buttons.btn
 
 
 async def _carbon(text: str, user_id: int) -> str | None:
