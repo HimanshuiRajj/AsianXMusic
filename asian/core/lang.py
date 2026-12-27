@@ -49,6 +49,8 @@ class Language:
             languages[code] = {**languages["en"], **strings}
         self.plain_en = languages["en"]
         languages["en"] = self._styled()
+        self.base = dict(languages)
+        self.custom: dict = {}
         logger.info(f"Loaded languages: {', '.join(languages.keys())}")
         return languages
 
@@ -57,7 +59,10 @@ class Language:
 
     def apply_font(self) -> None:
         """UI manager se font badalne par bina restart ke lagao."""
-        self.languages["en"] = self._styled()
+        self.base["en"] = self._styled()
+        # /ui se badla text har language par lagta hai
+        for code, strings in self.base.items():
+            self.languages[code] = {**strings, **self.custom}
 
     async def get_lang(self, chat_id: int) -> dict:
         lang_code = await db.get_lang(chat_id)

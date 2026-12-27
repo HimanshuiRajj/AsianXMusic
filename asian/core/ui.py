@@ -13,6 +13,17 @@ FIELDS = {
     "ui_name": "BOT_NAME",
     "ui_media": "START_IMG",
     "ui_animated": "START_ANIMATED",
+    "ui_kind": "START_KIND",
+    "ui_color_main": "COLOR_MAIN",
+    "ui_color_other": "COLOR_OTHER",
+    "ui_loading": "LOADING",
+    "ui_theme": "THEME_COLOR",
+    "ui_support": "SUPPORT_CHAT",
+    "ui_channel": "SUPPORT_CHANNEL",
+    "ui_backup": "BACKUP_CHAT",
+    "ui_developer": "OWNER_USERNAME",
+    **{f"ui_{name.lower()}": name for name in (
+        "START_GROUP_IMG", "HELP_IMG", "PING_IMG", "STATS_IMG", "MOOD_IMG", "PLAYLIST_IMG", "DEFAULT_THUMB")},
 }
 _defaults: dict = {}
 
@@ -27,6 +38,7 @@ async def load() -> None:
         _defaults.setdefault(attr, getattr(config, attr))
         value = await db.get_setting(0, key)
         setattr(config, attr, _defaults[attr] if value is None else value)
+    lang.custom = await db.get_setting(0, "ui_texts") or {}
     lang.apply_font()
     apply_name(config.BOT_NAME)
 

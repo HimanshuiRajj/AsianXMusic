@@ -105,7 +105,6 @@
     "queue_fetching": "कतार प्राप्त हो रही है...",
     "restarting": "पुनरारंभ हो रहा है...",
     "restarted": "पुनरारंभ प्रगति पर है। चिंता न करें, इसमें केवल कुछ सेकंड लगेंगे... शायद।",
-    "start_pm": "<blockquote><i>👋 नमस्ते {0} 🥀, ये है 「{1}」!</i></blockquote>\n\n<blockquote><i>🎧 कुछ कमाल के और काम के फ़ीचर वाला म्यूज़िक प्लेयर बॉट।</i></blockquote>\n\n<blockquote><i>ℹ️ ज़्यादा जानकारी के लिए help बटन दबाएँ।</i></blockquote>",
     "start_gp": "<blockquote><i>👋 नमस्ते, ये है 「{0}」!</i></blockquote>\n\n<blockquote><i>🎧 म्यूज़िक शुरू करने के लिए <code>/play गाने का नाम</code> भेजें।</i></blockquote>\n\n<blockquote><i>ℹ️ एडमिन: वेलकम और वीडियो चैट अलर्ट के लिए /manage</i></blockquote>",
     "start_settings": "<u><b>{0} सेटिंग्स</b></u>\n\nइस चैट की वर्तमान सेटिंग्स बदलने के लिए नीचे दिए गए बटनों पर क्लिक करें।",
     "stats_fetching": "आँकड़े प्राप्त हो रहे हैं...",

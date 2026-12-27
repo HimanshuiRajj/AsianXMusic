@@ -105,7 +105,6 @@
     "queue_fetching": "Obteniendo cola...",
     "restarting": "Reiniciando...",
     "restarted": "Reinicio en curso. No te preocupes, solo tardará unos segundos… tal vez.",
-    "start_pm": "¡Hola, {0}!\n¡Soy {1}!\n\nUn bot reproductor de música con algunas funciones increíbles y útiles.\n\n<b><i>Haz clic en el botón de ayuda para obtener más información.</i></b>",
     "start_gp": "Hola,\nsoy {0}\n\n<u><b>Un bot reproductor de música con algunas funciones increíbles y útiles.</b></u>",
     "start_settings": "<u><b>Configuración de {0}</b></u>\n\nHaz clic en los botones de abajo para cambiar la configuración actual de este chat.",
     "stats_fetching": "Obteniendo estadísticas...",

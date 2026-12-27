@@ -48,10 +48,10 @@ PRIVATE = {
 }
 SUDO = {
     "stats": "📊 Stats", "activevc": "📞 Active calls", "broadcast": "📣 Broadcast",
-    "maintenance": "🛠 Maintenance on/off", "logs": "📄 Log file", "restart": "🔄 Restart",
+    "maintenance": "🛠 Maintenance on/off", "ui": "❖ UI manager", "logs": "📄 Log file", "restart": "🔄 Restart",
 }
 OWNER = {
-    "ui": "❖ UI manager", "logmanager": "≣ Log manager", "groups": "◉ Group status",
+    "logmanager": "≣ Log manager", "groups": "◉ Group status",
 }
 
 

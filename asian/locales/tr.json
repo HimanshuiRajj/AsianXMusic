@@ -105,7 +105,6 @@
     "queue_fetching": "Sıra getiriliyor...",
     "restarting": "Yeniden başlatılıyor...",
     "restarted": "Yeniden başlatma sürüyor. Endişelenme, sadece birkaç saniye sürecek... herhalde.",
-    "start_pm": "Hey {0},\nBen {1} !\n\nHarika ve kullanışlı özellikleri olan bir müzik çalar botuyum.\n\n<b><i>Daha fazla bilgi için yardım düğmesine tıklayın.</i></b>",
     "start_gp": "Hey,\nBen {0}\n\n<u><b>Harika ve kullanışlı özellikleri olan bir müzik çalar botuyum.</b></u>",
     "start_settings": "<u><b>{0} ayarları</b></u>\n\nBu sohbetin mevcut ayarlarını değiştirmek için aşağıdaki düğmelere tıklayın.",
     "stats_fetching": "İstatistikler getiriliyor...",

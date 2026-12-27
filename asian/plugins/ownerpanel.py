@@ -1,6 +1,7 @@
-"""Owner only: /ui (UI manager), /logmanager, /groups (sab groups ka status)."""
+"""/ui (sudo + owner); /logmanager, /groups (sab groups ka status)."""
 
 import html
+import re
 
 from pyrogram import filters, types
 
@@ -20,66 +21,199 @@ def _is_owner(user) -> bool:
     return bool(user) and user.id in app.owner
 
 
-def _ui_panel() -> tuple[str, types.InlineKeyboardMarkup]:
-    text = (
-        f"❖ <b>UI manager</b>\n<blockquote>Name: <b>{html.escape(app.name)}</b>\n"
-        f"Font: <b>{config.FONT_STYLE}</b></blockquote>\n"
-        "<blockquote><code>/ui name New Name</code>\n"
-        "<code>/ui start</code> (reply to a photo or GIF)\n"
-        "<code>/ui reset</code> (back to env values)</blockquote>"
-    )
-    rows = [[B(f"✦ Font: {config.FONT_STYLE}", callback_data="ui ui_font")]]
-    for key, title in SWITCHES.items():
-        on = getattr(config, ui.FIELDS[key])
-        rows.append([B(f"{'●' if on else '○'} {title}", callback_data=f"ui {key}")])
-    rows.append([B("✕ Close", callback_data="ui close")])
+MEDIA = {
+    "ui_media": "Start video / GIF / photo", "ui_start_group_img": "Group start photo", "ui_help_img": "Help photo",
+    "ui_ping_img": "Ping photo", "ui_stats_img": "Stats photo", "ui_mood_img": "Mood photo",
+    "ui_playlist_img": "Playlist photo", "ui_default_thumb": "Default thumbnail",
+}
+VALUES = {
+    "ui_name": "Bot name", "ui_loading": "Loading emojis (space se alag)", "ui_theme": "Thumbnail colour (#ff4d9d)",
+    "ui_support": "Support / HOGA link", "ui_channel": "Channel link", "ui_backup": "Backup link",
+    "ui_developer": "Developer username",
+}
+COLORS = {"PRIMARY": "Blue", "SUCCESS": "Green", "DANGER": "Red"}
+FIRST = ["start_pm", "start_gp", "help_menu", "add_me", "help", "support", "developer", "channel",
+         "backup", "language", "back", "close", "tab_music", "tab_manage", "tab_group"]
+_waiting: dict = {}  # user_id -> (prompt message id, type, key)
+
+
+def _keys() -> list[str]:
+    return FIRST + sorted(k for k in lang.plain_en if k not in FIRST)
+
+
+def _is_button(key: str) -> bool:
+    return not key.startswith(("start_", "help_")) or key.removeprefix("help_").isdecimal()
+
+
+def _rows(items, width=2):
+    return [items[i:i + width] for i in range(0, len(items), width)]
+
+
+def _ui_panel(page: str = "home", number: int = 0):
+    back = [B("‹ Back", callback_data="ui home")]
+    if page == "texts":
+        keys, size = _keys(), 16
+        pages = (len(keys) + size - 1) // size
+        number %= pages
+        rows = _rows([B(k, callback_data=f"ui t {k}") for k in keys[number * size:(number + 1) * size]])
+        rows.append([B("«", callback_data=f"ui texts {number - 1}"),
+                     B(f"{number + 1} / {pages}", callback_data=f"ui texts {number}"),
+                     B("»", callback_data=f"ui texts {number + 1}")])
+        text = "✎ <b>Texts and button names</b>\nJo badalna hai uspar tap karo."
+    elif page in ("media", "values"):
+        source, code = (MEDIA, "m") if page == "media" else (VALUES, "v")
+        rows = _rows([B(title, callback_data=f"ui {code} {key}") for key, title in source.items()])
+        text = "Kya badalna hai?"
+    else:
+        rows = [
+            [B("✎ Texts", callback_data="ui texts 0"), B("▣ Photos / video", callback_data="ui media")],
+            [B("⚙ Name, links, emojis", callback_data="ui values")],
+            [B(f"Main colour: {COLORS.get(config.COLOR_MAIN, '?')}", "SUCCESS", callback_data="ui ui_color_main"),
+             B(f"Other colour: {COLORS.get(config.COLOR_OTHER, '?')}", callback_data="ui ui_color_other")],
+            [B(f"✦ Font: {config.FONT_STYLE}", callback_data="ui ui_font")],
+        ]
+        rows += _rows([B(f"{'●' if getattr(config, ui.FIELDS[k]) else '○'} {v}", callback_data=f"ui {k}")
+                       for k, v in SWITCHES.items()])
+        rows.append([B("✕ Close", callback_data="ui close")])
+        return (f"❖ <b>UI manager</b> · {html.escape(app.name)}\n<blockquote>Sab kuch yahin se badlo.\n"
+                "<code>/ui reset</code> sab wapas default</blockquote>"), types.InlineKeyboardMarkup(rows)
+    rows.append(back)
     return text, types.InlineKeyboardMarkup(rows)
 
 
-@app.on_message(filters.command(["ui"]) & filters.user(app.owner))
-@lang.language()
+@app.on_message(filters.command(["ui"]) & filters.private & app.sudoers)
 async def _ui(_, m: types.Message):
-    action = m.command[1].lower() if len(m.command) > 1 else ""
-    if action == "name":
-        name = m.text.split(maxsplit=2)[2].strip()[:64] if len(m.command) > 2 else ""
-        if not name:
-            return await m.reply_text(m.lang["usage"].format("/ui name New Name"))
-        await ui.set_value("ui_name", name)
-        try:
-            await app.set_bot_name(name)
-        except Exception as ex:
-            await m.reply_text(f"Name is used in messages. Telegram profile not renamed: {type(ex).__name__}")
-    elif action == "start":
-        reply = m.reply_to_message
-        media = reply and (reply.animation or reply.video or reply.photo)
-        if not media:
-            return await m.reply_text(m.lang["usage"].format("/ui start (reply to a photo or GIF)"))
-        if reply.video:
-            return await m.reply_text("Send it as a GIF or photo, not as a video.")
-        await ui.set_value("ui_media", media.file_id)
-        await ui.set_value("ui_animated", bool(reply.animation))
-    elif action == "reset":
+    _waiting.pop(m.from_user.id, None)
+    if len(m.command) > 1 and m.command[1].lower() == "reset":
         for key in ui.FIELDS:
-            await ui.set_value(key, None)
+            await db.set_setting(0, key, None)
+        await db.set_setting(0, "ui_texts", {})
+        await ui.load()
     text, markup = _ui_panel()
     await m.reply_text(text, reply_markup=markup)
 
 
-@app.on_callback_query(filters.regex(r"^ui "))
+async def _ask(query, kind: str, key: str, note: str):
+    sent = await app.send_message(
+        query.message.chat.id, f"{note}\n\n<i>Is message par reply karo. /default se wapas, /cancel se band.</i>",
+        reply_markup=types.ForceReply(selective=True))
+    _waiting[query.from_user.id] = (sent.id, kind, key)
+
+
+@app.on_callback_query(filters.regex(r"^ui ") & app.sudoers)
 async def _ui_cb(_, query: types.CallbackQuery):
-    if not _is_owner(query.from_user):
-        return await query.answer("Owner only.", show_alert=True)
-    key = query.data.split()[1]
+    data = query.data.split()
+    action = data[1]
     await query.answer()
-    if key == "close":
+    if action == "close":
         return await query.message.delete()
-    if key == "ui_font":
+    if action == "t":
+        key = data[2]
+        current = html.escape(lang.languages["en"].get(key, ""))[:3000]
+        return await _ask(query, "text", key, f"<b>{key}</b> abhi:\n<code>{current}</code>\n\n"
+                          "Naya text bhejo. <code>{0}</code> jaise placeholders waise hi rakhna.")
+    if action == "m":
+        return await _ask(query, "media", data[2], f"<b>{MEDIA[data[2]]}</b>: naya file bhejo.")
+    if action == "v":
+        return await _ask(query, "value", data[2], f"<b>{VALUES[data[2]]}</b>: nayi value bhejo.")
+    if action in ("ui_color_main", "ui_color_other"):
+        order = list(COLORS)
+        now = getattr(config, ui.FIELDS[action])
+        await ui.set_value(action, order[(order.index(now) + 1) % len(order) if now in order else 0])
+    elif action == "ui_font":
         current = config.FONT_STYLE if config.FONT_STYLE in FONT_CHOICES else "normal"
-        await ui.set_value(key, FONT_CHOICES[(FONT_CHOICES.index(current) + 1) % len(FONT_CHOICES)])
-    elif key in SWITCHES:
-        await ui.set_value(key, not getattr(config, ui.FIELDS[key]))
-    text, markup = _ui_panel()
+        await ui.set_value(action, FONT_CHOICES[(FONT_CHOICES.index(current) + 1) % len(FONT_CHOICES)])
+    elif action in SWITCHES:
+        await ui.set_value(action, not getattr(config, ui.FIELDS[action]))
+    page = action if action in ("texts", "media", "values") else "home"
+    text, markup = _ui_panel(page, int(data[2]) if len(data) > 2 else 0)
     await query.edit_message_text(text, reply_markup=markup)
+
+
+def check_text(key: str, value: str) -> str | None:
+    """Galat placeholder ya lamba text bot ko tod dega, isliye pehle check."""
+    fields = lambda s: set(re.findall(r"\{[^{}]*\}", s))
+    allowed = fields(lang.plain_en[key]) | ({"{0}", "{1}", "{2}"} if key == "start_pm" else set())
+    if extra := fields(value) - allowed:
+        return f"Ye placeholder yahan nahi chalta: {' '.join(extra)}"
+    try:
+        value.format(*["x"] * 12)
+    except Exception:
+        return "Curly brackets { } galat hain."
+    visible = html.unescape(re.sub(r"<[^>]+>", "", value))
+    limit = 1024 if key.startswith(("start_", "help_")) else 3500
+    if _is_button(key) and key in FIRST:
+        limit = 40
+    if len(visible.encode("utf-16-le")) // 2 > limit:
+        return f"Bahut lamba hai (max {limit})."
+    return None
+
+
+async def _apply(m, kind: str, key: str) -> str | None:
+    """Value save karo; dikkat ho to error text."""
+    reset = (m.text or "").strip().lower() == "/default"
+    if kind == "text":
+        texts = dict(await db.get_setting(0, "ui_texts") or {})
+        if reset:
+            texts.pop(key, None)
+        elif not m.text:
+            return "Text bhejo."
+        else:
+            button = _is_button(key) and key in FIRST or key.removeprefix("help_").isdecimal()
+            value = str(m.text) if button else m.text.html
+            if error := check_text(key, value):
+                return error
+            texts[key] = value
+        await db.set_setting(0, "ui_texts", texts)
+        await ui.load()
+    elif kind == "media":
+        found = next((k for k in ("photo", "video", "animation") if getattr(m, k)), None)
+        if not reset and (not found or (key != "ui_media" and found != "photo")):
+            return "Photo bhejo." if key != "ui_media" else "Video, GIF ya photo bhejo."
+        await ui.set_value(key, None if reset else getattr(m, found).file_id)
+        if key == "ui_media":
+            await ui.set_value("ui_animated", None if reset else found != "photo")
+            await ui.set_value("ui_kind", None if reset else found)
+    else:
+        value = (m.text or "").strip()
+        if reset:
+            value = None
+        elif not value:
+            return "Text bhejo."
+        elif key in ("ui_support", "ui_channel", "ui_backup") and not re.fullmatch(r"https://[^\s\"<>]+", value):
+            return "Link https:// se shuru hona chahiye."
+        elif key == "ui_developer":
+            value = value.lstrip("@")
+            if not re.fullmatch(r"\w{4,32}", value):
+                return "Sahi username bhejo."
+        elif key == "ui_theme" and not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            return "Aise bhejo: #ff4d9d"
+        elif key == "ui_name":
+            value = value[:64]
+        await ui.set_value(key, value)
+        if key == "ui_name" and value:
+            try:
+                await app.set_bot_name(value)
+            except Exception:
+                pass
+    return None
+
+
+@app.on_message(filters.private & app.sudoers, group=-1)
+async def _ui_value(_, m: types.Message):
+    state = _waiting.get(m.from_user.id)
+    if not state or not m.reply_to_message or m.reply_to_message.id != state[0]:
+        return
+    if (m.text or "").strip().lower() == "/cancel":
+        note = "Cancel ho gaya."
+    elif error := await _apply(m, state[1], state[2]):
+        await m.reply_text(f"{error}\nUsi message par dobara reply karo.")
+        m.stop_propagation()
+    else:
+        note = "Saved ✅  /ui"
+    _waiting.pop(m.from_user.id, None)
+    await m.reply_text(note)
+    m.stop_propagation()
 
 
 async def _log_panel() -> types.InlineKeyboardMarkup:

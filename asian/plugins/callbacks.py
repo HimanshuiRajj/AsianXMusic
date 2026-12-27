@@ -7,7 +7,7 @@ import re
 
 from pyrogram import enums, errors, filters, types
 
-from asian import vc, app, db, lang, queue, tg, yt
+from asian import vc, app, config, db, lang, queue, tg, yt
 from asian.helpers import admin_check, buttons, can_manage_vc, utils
 
 
@@ -132,7 +132,7 @@ async def _help(_, query: types.CallbackQuery):
         await query.answer()
         name = f'<a href="tg://user?id={query.from_user.id}">{utils.esc(query.from_user.first_name or "")}</a>'
         return await query.edit_message_text(
-            query.lang["start_pm"].format(name, utils.esc(app.name)),
+            query.lang["start_pm"].format(name, utils.esc(app.name), config.SUPPORT_CHAT or "#"),
             reply_markup=buttons.start_key(query.lang, True),
         )
     if data[1] in ("back", "page"):

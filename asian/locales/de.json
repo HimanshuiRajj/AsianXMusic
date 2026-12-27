@@ -105,7 +105,6 @@
     "queue_fetching": "Warteschlange wird abgerufen...",
     "restarting": "Wird neu gestartet...",
     "restarted": "Neustart läuft. Keine Sorge, es dauert nur ein paar Sekunden… vielleicht.",
-    "start_pm": "Hey {0},\ndas ist {1}!\n\nEin Musik-Player-Bot mit einigen tollen und nützlichen Funktionen.\n\n<b><i>Klicke auf die Hilfeschaltfläche für weitere Informationen.</i></b>",
     "start_gp": "Hey,\ndas ist {0}\n\n<u><b>Ein Musik-Player-Bot mit einigen tollen und nützlichen Funktionen.</b></u>",
     "start_settings": "<u><b>{0}-Einstellungen</b></u>\n\nKlicke auf die Schaltflächen unten, um die aktuellen Einstellungen dieses Chats zu ändern.",
     "stats_fetching": "Statistiken werden abgerufen...",

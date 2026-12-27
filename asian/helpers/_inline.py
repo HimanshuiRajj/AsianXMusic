@@ -20,17 +20,17 @@ SYMBOLS = {
 }
 # (callback, title key, symbol) - menu ke 2 part
 HELP_PARTS = {
-    "♫ Music": [
+    "tab_music": [
         ("play", "help_5", "▷"), ("queue", "help_6", "≣"), ("new", "help_12", "❉"),
         ("extra", "help_9", "✦"), ("channel", "help_11", "◎"), ("utility", "help_14", "⌘"),
         ("lang", "help_3", "⊕"), ("ping", "help_4", "◉"),
     ],
-    "⚙ Manage": [
+    "tab_manage": [
         ("admins", "help_0", "♛"), ("auth", "help_1", "✔"), ("manager", "help_13", "❖"),
         ("blist", "help_2", "⊘"), ("stats", "help_7", "▤"), ("sudo", "help_8", "✪"),
         ("owner", "help_10", "♚"),
     ],
-    "🛡 Group": [
+    "tab_group": [
         ("greet", "help_15", "✦"), ("gadmin", "help_16", "♛"), ("mod", "help_17", "⊘"),
         ("locks", "help_18", "▣"), ("filters", "help_19", "⌕"), ("protect", "help_20", "◈"),
         ("afk", "help_21", "☾"), ("fun", "help_22", "♡"),
@@ -39,6 +39,8 @@ HELP_PARTS = {
 
 
 def label(strings: dict, key: str, symbol: str = None) -> str:
+    if key in lang.custom:  # owner ne likha hai to waise hi dikhao
+        return strings[key]
     text = re.sub(r"^[^\w(]+", "", strings[key])
     return f"{symbol or SYMBOLS.get(key, '•')} {text}"
 
@@ -52,7 +54,7 @@ class Inline:
         """color: PRIMARY (neela), SUCCESS (hara), DANGER (laal). Purane app mein normal dikhta hai."""
         # sirf 2 rang: main action hara, baaki sab neela
         if config.BUTTON_COLORS:
-            kwargs["style"] = enums.ButtonStyle["SUCCESS" if color == "SUCCESS" else "PRIMARY"]
+            kwargs["style"] = enums.ButtonStyle[config.COLOR_MAIN if color == "SUCCESS" else config.COLOR_OTHER]
         return self.ikb(text=text, **kwargs)
 
     def cancel_dl(self, text) -> types.InlineKeyboardMarkup:
@@ -105,7 +107,7 @@ class Inline:
         page %= len(parts)
         tabs = [
             self.btn(
-                f"{'●' if n == page else '○'} {title}", "PRIMARY" if n == page else None,
+                f"{'●' if n == page else '○'} {_lang[title]}", "PRIMARY" if n == page else None,
                 callback_data=f"help page {n}",
             )
             for n, title in enumerate(HELP_PARTS)
@@ -194,7 +196,7 @@ class Inline:
         ]
         links = [self.btn(label(lang, "support"), url=config.SUPPORT_CHAT)] if config.SUPPORT_CHAT else []
         if config.OWNER_USERNAME:
-            links.append(self.btn("♚ Developer", url=f"https://t.me/{config.OWNER_USERNAME}"))
+            links.append(self.btn(lang["developer"], url=f"https://t.me/{config.OWNER_USERNAME}"))
         if links:
             rows.append(links)
         if not private:

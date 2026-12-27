@@ -33,8 +33,9 @@ async def _intro(message: types.Message) -> None:
     except Exception:
         pass
     try:
-        msg = await message.reply_text(FRAMES[0], quote=False)
-        for frame in FRAMES[1:]:
+        frames = config.LOADING.split() or FRAMES
+        msg = await message.reply_text(frames[0], quote=False)
+        for frame in frames[1:]:
             await asyncio.sleep(0.6)
             await msg.edit_text(frame)
         await asyncio.sleep(0.3)
@@ -46,9 +47,10 @@ async def _intro(message: types.Message) -> None:
 async def _send_start(message: types.Message, text: str, key, private: bool) -> None:
     media = config.START_IMG if private else config.START_GROUP_IMG
     path = media.split("?")[0].lower()
-    if path.endswith(".mp4"):
+    custom = config.START_KIND if private else ""
+    if custom == "video" or path.endswith(".mp4"):
         send, kind = message.reply_video, "video"
-    elif private and config.START_ANIMATED:
+    elif custom != "photo" and private and config.START_ANIMATED:
         send, kind = message.reply_animation, "animation"
     else:
         send, kind = message.reply_photo, None
@@ -78,6 +80,7 @@ async def start(_, message: types.Message):
         message.lang["start_pm"].format(
             f'<a href="tg://user?id={message.from_user.id}">{utils.esc(fancy(message.from_user.first_name or ""))}</a>',
             utils.esc(app.name),
+            config.SUPPORT_CHAT or "#",
         )
         if private
         else message.lang["start_gp"].format(utils.esc(app.name))
