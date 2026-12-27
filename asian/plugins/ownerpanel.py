@@ -1,4 +1,4 @@
-"""/ui (sudo + owner); /logmanager, /groups (sab groups ka status)."""
+"""/ui (sudo + owner, texts sirf owner); /setuitext (owner); /logmanager, /groups (sab groups ka status)."""
 
 import html
 import io
@@ -7,7 +7,7 @@ import re
 from pyrogram import filters, types
 
 from asian import app, config, db, lang
-from asian.core import logbook, ui
+from asian.core import logbook, richtext, ui
 from asian.core.style import FONTS
 
 from asian.helpers import buttons
@@ -86,6 +86,8 @@ def _ui_panel(page: str = "home", number: int = 0):
 async def _ui(_, m: types.Message):
     _waiting.pop(m.from_user.id, None)
     if len(m.command) > 1 and m.command[1].lower() == "reset":
+        if not _is_owner(m.from_user):
+            return await m.reply_text("Reset sirf owner kar sakta hai.")
         for key in ui.FIELDS:
             await db.set_setting(0, key, None)
         await db.set_setting(0, "ui_texts", {})
@@ -105,6 +107,8 @@ async def _ask(query, kind: str, key: str, note: str):
 async def _ui_cb(_, query: types.CallbackQuery):
     data = query.data.split()
     action = data[1]
+    if action in ("texts", "t") and not _is_owner(query.from_user):
+        return await query.answer("Owner only.", show_alert=True)
     await query.answer()
     if action == "close":
         return await query.message.delete()
@@ -131,6 +135,33 @@ async def _ui_cb(_, query: types.CallbackQuery):
     await query.edit_message_text(text, reply_markup=markup)
 
 
+# popup / button wale keys: inmein table ya heading nahi chalta
+PLAIN_ONLY = {"not_yours", "not_playing", "dl_not_found", "user_no_perms", "play_expired", "processing"}
+
+
+def read_value(key: str, typed_html: str | None, typed_plain: str, source) -> tuple[str, list]:
+    """(save hone wala text, chhoote hue blocks). source = rich / text / caption wala message."""
+    button = (_is_button(key) and key in FIRST) or key.removeprefix("help_").isdecimal()
+    skipped: list = []
+    if typed_html is not None:
+        # command ke saath haath se likha <table> ... bhi chalta hai
+        value = richtext.MARK + typed_plain if richtext.BLOCK_HTML.search(typed_plain) else typed_html
+    elif source is not None and getattr(source, "rich_message", None):
+        value, skipped = richtext.from_message(source.rich_message)
+    elif source is not None and (source.text or source.caption):
+        content = source.text or source.caption
+        plain = str(content)
+        value = richtext.MARK + plain if richtext.BLOCK_HTML.search(plain) else content.html
+    else:
+        return "", skipped
+    value = value.strip()
+    if value == "/default":
+        return value, skipped
+    if button:
+        value = html.unescape(re.sub(r"<[^>]+>", "", richtext.to_plain(value)))
+    return value, skipped
+
+
 def check_text(key: str, value: str) -> str | None:
     """Galat placeholder ya lamba text bot ko tod dega, isliye pehle check."""
     fields = lambda s: set(re.findall(r"\{[^{}]*\}", s))
@@ -142,7 +173,10 @@ def check_text(key: str, value: str) -> str | None:
     except Exception:
         return "Curly brackets { } galat hain."
     visible = html.unescape(re.sub(r"<[^>]+>", "", value))
-    limit = 1024 if key.startswith(("start_", "help_")) else 3500
+    rich = richtext.is_rich(value)
+    if rich and (key in PLAIN_ONLY or _is_button(key) and (key in FIRST or key.removeprefix("help_").isdecimal())):
+        return "Is button / popup mein table ya rich format nahi chalta, saada text bhejo."
+    limit = 30000 if rich else 1024 if key.startswith(("start_", "help_")) else 3500
     if _is_button(key) and key in FIRST:
         limit = 40
     if len(visible.encode("utf-16-le")) // 2 > limit:
@@ -154,14 +188,15 @@ async def _apply(m, kind: str, key: str) -> str | None:
     """Value save karo; dikkat ho to error text."""
     reset = (m.text or "").strip().lower() == "/default"
     if kind == "text":
+        if not _is_owner(m.from_user):
+            return "Text sirf owner badal sakta hai."
         texts = dict(await db.get_setting(0, "ui_texts") or {})
         if reset:
             texts.pop(key, None)
-        elif not m.text:
-            return "Text bhejo."
         else:
-            button = _is_button(key) and key in FIRST or key.removeprefix("help_").isdecimal()
-            value = str(m.text) if button else m.text.html
+            value, _ = read_value(key, None, "", m)
+            if not value:
+                return "Text ya rich message bhejo."
             if error := check_text(key, value):
                 return error
             texts[key] = value
@@ -289,21 +324,27 @@ async def _groups_cb(_, query: types.CallbackQuery):
     await query.edit_message_text(text, reply_markup=markup)
 
 
-# /setuitext: /ui khole bina seedha text badlo
-ALIASES = {"start": "start_pm", "group": "start_gp", "help": "help_menu", "play": "play_media"}
+# /setuitext: /ui khole bina seedha text badlo (sirf owner)
+ALIASES = {
+    "start": "start_pm", "group": "start_gp", "help": "help_menu", "play": "play_media",
+    "queued": "play_queued", "queue": "queue_curr", "now": "now_card", "ping": "ping_pong",
+    "settings": "start_settings",
+}
+USAGE = (
+    "<b>Use:</b> <code>/setuitext start naya text</code>\n"
+    "Ya kisi bhi message par (table, rich, bold, quote, premium emoji) reply karke "
+    "<code>/setuitext start</code>\n"
+    "Wapas purana: <code>/setuitext start /default</code>\n\n"
+    "Short naam: <code>" + " ".join(ALIASES) + "</code>\n"
+    "Saare naam aur unka text: <code>/setuitext list</code>"
+)
 
 
 @app.on_message(filters.command(["setuitext"]) & filters.private & app.owners)
 async def set_ui_text(_, m: types.Message):
-    parts = m.text.html.split(None, 2)
-    if len(parts) < 2:
-        return await m.reply_text(
-            "<b>Use:</b> <code>/setuitext start naya text</code>\n"
-            "Ya text wale message par reply karke <code>/setuitext start</code>\n"
-            "Wapas purana: <code>/setuitext start /default</code>\n\n"
-            "Short naam: <code>start group help play</code>\n"
-            "Saare naam aur unka text: <code>/setuitext list</code>"
-        )
+    plain = str(m.text).split(None, 2)
+    if len(plain) < 2:
+        return await m.reply_text(USAGE)
     name = m.command[1].lower()
     if name == "list":
         current = lang.languages["en"]
@@ -313,15 +354,13 @@ async def set_ui_text(_, m: types.Message):
             return await m.reply_document(out, caption=f"Total: {len(lang.plain_en)} text")
     key = ALIASES.get(name, name)
     if key not in lang.plain_en:
-        return await m.reply_text("Ye text naam nahi mila. /ui mein Texts dekho.")
+        return await m.reply_text("Ye text naam nahi mila. <code>/setuitext list</code> dekho.")
 
-    reply = m.reply_to_message
-    if len(parts) > 2:
-        value = parts[2].strip()
-    elif reply and (reply.text or reply.caption):
-        value = (reply.text or reply.caption).html.strip()
-    else:
-        return await m.reply_text("Naya text saath mein likho, ya text wale message par reply karo.")
+    typed = len(plain) > 2
+    value, skipped = read_value(
+        key, m.text.html.split(None, 2)[2] if typed else None, plain[2] if typed else "", m.reply_to_message)
+    if not value:
+        return await m.reply_text("Naya text saath mein likho, ya kisi message par reply karo.")
 
     texts = dict(await db.get_setting(0, "ui_texts") or {})
     if value == "/default":
@@ -330,22 +369,28 @@ async def set_ui_text(_, m: types.Message):
         await ui.load()
         return await m.reply_text(f"<b>{key}</b> wapas default ho gaya ✅")
 
-    button = (_is_button(key) and key in FIRST) or key.removeprefix("help_").isdecimal()
-    if button:
-        value = html.unescape(re.sub(r"<[^>]+>", "", value))
-    elif ("\n" in value or key.startswith(("start_", "help_"))) and "<blockquote" not in value:
-        value = f"<blockquote>{value}</blockquote>"  # table card ke liye
     if error := check_text(key, value):
         return await m.reply_text(error)
+    button = (_is_button(key) and key in FIRST) or key.removeprefix("help_").isdecimal()
+
+    if not button:
+        # save se pehle preview: Telegram mana kare to purana text hi rahe
+        sample = (m.from_user.mention, html.escape(app.name), config.SUPPORT_CHAT or "#")
+        try:
+            preview = value.format(*sample, *["1"] * 9)
+            if richtext.is_rich(value) and config.RICH_UI:
+                await app.send_rich_message(
+                    m.chat.id, types.InputRichMessage(html=richtext.to_html(preview)))
+            else:
+                await m.reply_text(preview)
+        except Exception as ex:
+            return await m.reply_text(
+                f"Save nahi kiya, preview fail hua: <code>{html.escape(str(ex)[:300])}</code>")
 
     texts[key] = value
     await db.set_setting(0, "ui_texts", texts)
     await ui.load()
-    await m.reply_text(f"<b>{key}</b> save ho gaya ✅")
-    if not button:
-        # preview: {0} {1} ... ki jagah sample value
-        sample = (m.from_user.mention, html.escape(app.name), config.SUPPORT_CHAT or "#")
-        try:
-            await m.reply_text(value.format(*sample, *["1"] * 9))
-        except Exception:
-            await m.reply_text("Preview nahi bana. Text check karo.")
+    note = f"<b>{key}</b> save ho gaya ✅"
+    if skipped:
+        note += "\nPhoto / video / map wale hisse save nahi hue (photo ke liye /ui)."
+    await m.reply_text(note)

@@ -183,7 +183,7 @@ async def _help(_, query: types.CallbackQuery):
 
     text = query.lang[f"help_{data[1]}"]
     # bold/italic font mein text photo caption ki 1024 limit se bada ho jata hai
-    if len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
+    if f"help_{data[1]}" not in lang.custom and len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
         code = await db.get_lang(query.message.chat.id)
         text = lang.plain.get(code, lang.plain_en)[f"help_{data[1]}"]
     await query.edit_message_text(

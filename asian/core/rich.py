@@ -10,6 +10,7 @@ import re
 from pyrogram import enums, errors, raw, types, utils
 
 from asian import config, logger
+from asian.core.richtext import is_rich, to_html, to_plain
 
 _QUOTE = re.compile(r"</?blockquote[^>]*>")
 _TAG = re.compile(r"<(/?)([a-zA-Z][\w-]*)([^>]*)>")
@@ -125,29 +126,81 @@ class RichUI:
             return None
 
     async def send_message(self, chat_id, text, **kwargs):
-        if self._use_card(chat_id, kwargs) and (html := card(text)):
+        if is_rich(text):
+            if self._use_card(chat_id, kwargs):
+                if sent := await self._send_card(chat_id, to_html(text), None, kwargs):
+                    return sent
+            text = to_plain(text)
+        elif self._use_card(chat_id, kwargs) and (html := card(text)):
             if sent := await self._send_card(chat_id, html, None, kwargs):
                 return sent
         return await super().send_message(chat_id, text, **kwargs)
 
+    async def _media_then_rich(self, send, chat_id, media, text, kwargs: dict):
+        """Rich text caption mein nahi aata: pehle media, phir text (buttons text ke saath)."""
+        first = {k: v for k, v in kwargs.items() if k not in ("reply_markup", "caption_entities", "parse_mode")}
+        await send(chat_id, media, caption="", **first)
+        rest = {k: v for k, v in kwargs.items() if k in (
+            "reply_markup", "message_thread_id", "disable_notification", "protect_content")}
+        return await self.send_message(chat_id, text, **rest)
+
     async def send_photo(self, chat_id, photo, caption="", **kwargs):
         # file_id / BytesIO jaisi cheezein purane raaste se
         usable = isinstance(photo, str) and (photo.startswith("http") or "." in photo)
-        if usable and self._use_card(chat_id, kwargs) and (html := card(caption)):
+        if is_rich(caption):
+            if self._use_card(chat_id, kwargs):
+                if usable:
+                    if sent := await self._send_card(chat_id, to_html(caption), photo, kwargs):
+                        return sent
+                else:
+                    return await self._media_then_rich(super().send_photo, chat_id, photo, caption, kwargs)
+            caption = to_plain(caption)
+        elif usable and self._use_card(chat_id, kwargs) and (html := card(caption)):
             if sent := await self._send_card(chat_id, html, photo, kwargs):
                 return sent
         return await super().send_photo(chat_id, photo, caption=caption, **kwargs)
 
+    async def send_video(self, chat_id, video, caption="", **kwargs):
+        if is_rich(caption):
+            if self._use_card(chat_id, kwargs):
+                return await self._media_then_rich(super().send_video, chat_id, video, caption, kwargs)
+            caption = to_plain(caption)
+        return await super().send_video(chat_id, video, caption=caption, **kwargs)
+
+    async def send_animation(self, chat_id, animation, caption="", **kwargs):
+        if is_rich(caption):
+            if self._use_card(chat_id, kwargs):
+                return await self._media_then_rich(super().send_animation, chat_id, animation, caption, kwargs)
+            caption = to_plain(caption)
+        return await super().send_animation(chat_id, animation, caption=caption, **kwargs)
+
     async def edit_message_text(self, chat_id, message_id, text=None, **kwargs):
-        if kwargs.get("rich_message") is None and self._use_card(chat_id, kwargs) and (html := card(text)):
-            if done := await self._edit_card(chat_id, message_id, html, None, kwargs.get("reply_markup")):
-                return done
+        if kwargs.get("rich_message") is None:
+            rich = is_rich(text)
+            if self._use_card(chat_id, kwargs) and (html := to_html(text) if rich else card(text)):
+                if done := await self._edit_card(chat_id, message_id, html, None, kwargs.get("reply_markup")):
+                    return done
+            if rich:
+                text = to_plain(text)
         return await super().edit_message_text(chat_id, message_id, text, **kwargs)
+
+    async def edit_message_caption(self, chat_id, message_id, caption, **kwargs):
+        if is_rich(caption):
+            if self._use_card(chat_id, kwargs):
+                markup = kwargs.get("reply_markup")
+                if done := await self._edit_card(chat_id, message_id, to_html(caption), None, markup):
+                    return done
+            caption = to_plain(caption)
+        return await super().edit_message_caption(chat_id, message_id, caption, **kwargs)
 
     async def edit_message_media(self, chat_id, message_id, media, **kwargs):
         path = getattr(media, "media", None)
         usable = isinstance(media, types.InputMediaPhoto) and isinstance(path, str) and "." in path
-        if usable and self._use_card(chat_id, {}) and (html := card(media.caption)):
+        caption = getattr(media, "caption", None)
+        rich = is_rich(caption)
+        if usable and self._use_card(chat_id, {}) and (html := to_html(caption) if rich else card(caption)):
             if done := await self._edit_card(chat_id, message_id, html, path, kwargs.get("reply_markup")):
                 return done
+        if rich:
+            media.caption = to_plain(caption)
         return await super().edit_message_media(chat_id, message_id, media, **kwargs)
