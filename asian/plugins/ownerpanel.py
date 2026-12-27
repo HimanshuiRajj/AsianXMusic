@@ -1,6 +1,7 @@
 """/ui (sudo + owner); /logmanager, /groups (sab groups ka status)."""
 
 import html
+import io
 import re
 
 from pyrogram import filters, types
@@ -286,3 +287,65 @@ async def _groups_cb(_, query: types.CallbackQuery):
     await query.answer()
     text, markup = await _groups_page(int(query.data.split()[1]))
     await query.edit_message_text(text, reply_markup=markup)
+
+
+# /setuitext: /ui khole bina seedha text badlo
+ALIASES = {"start": "start_pm", "group": "start_gp", "help": "help_menu", "play": "play_media"}
+
+
+@app.on_message(filters.command(["setuitext"]) & filters.private & app.owners)
+async def set_ui_text(_, m: types.Message):
+    parts = m.text.html.split(None, 2)
+    if len(parts) < 2:
+        return await m.reply_text(
+            "<b>Use:</b> <code>/setuitext start naya text</code>\n"
+            "Ya text wale message par reply karke <code>/setuitext start</code>\n"
+            "Wapas purana: <code>/setuitext start /default</code>\n\n"
+            "Short naam: <code>start group help play</code>\n"
+            "Saare naam aur unka text: <code>/setuitext list</code>"
+        )
+    name = m.command[1].lower()
+    if name == "list":
+        current = lang.languages["en"]
+        dump = "\n\n".join(f"### {k}\n{current[k]}" for k in sorted(lang.plain_en))
+        with io.BytesIO(dump.encode()) as out:
+            out.name = "ui_texts.txt"
+            return await m.reply_document(out, caption=f"Total: {len(lang.plain_en)} text")
+    key = ALIASES.get(name, name)
+    if key not in lang.plain_en:
+        return await m.reply_text("Ye text naam nahi mila. /ui mein Texts dekho.")
+
+    reply = m.reply_to_message
+    if len(parts) > 2:
+        value = parts[2].strip()
+    elif reply and (reply.text or reply.caption):
+        value = (reply.text or reply.caption).html.strip()
+    else:
+        return await m.reply_text("Naya text saath mein likho, ya text wale message par reply karo.")
+
+    texts = dict(await db.get_setting(0, "ui_texts") or {})
+    if value == "/default":
+        texts.pop(key, None)
+        await db.set_setting(0, "ui_texts", texts)
+        await ui.load()
+        return await m.reply_text(f"<b>{key}</b> wapas default ho gaya ✅")
+
+    button = (_is_button(key) and key in FIRST) or key.removeprefix("help_").isdecimal()
+    if button:
+        value = html.unescape(re.sub(r"<[^>]+>", "", value))
+    elif ("\n" in value or key.startswith(("start_", "help_"))) and "<blockquote" not in value:
+        value = f"<blockquote>{value}</blockquote>"  # table card ke liye
+    if error := check_text(key, value):
+        return await m.reply_text(error)
+
+    texts[key] = value
+    await db.set_setting(0, "ui_texts", texts)
+    await ui.load()
+    await m.reply_text(f"<b>{key}</b> save ho gaya ✅")
+    if not button:
+        # preview: {0} {1} ... ki jagah sample value
+        sample = (m.from_user.mention, html.escape(app.name), config.SUPPORT_CHAT or "#")
+        try:
+            await m.reply_text(value.format(*sample, *["1"] * 9))
+        except Exception:
+            await m.reply_text("Preview nahi bana. Text check karo.")

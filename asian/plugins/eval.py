@@ -18,14 +18,37 @@ from asian import vc, app, config, db, lang, userbot
 from asian.helpers import format_exception, meval
 
 
+MAX_FILE = 512 * 1024
+
+
+async def _source(message: types.Message) -> Optional[str]:
+    """Code: command ke saath likha hua, ya reply wali .py / .txt file ya message (lamba code)."""
+    code = None
+    if len(message.command) > 1:
+        code = message.text.split(None, 1)[1]
+    elif reply := message.reply_to_message:
+        doc = reply.document
+        if doc:
+            if not (doc.file_name or "").lower().endswith((".py", ".txt")) or doc.file_size > MAX_FILE:
+                return None
+            data = await reply.download(in_memory=True)
+            code = bytes(data.getbuffer()).decode("utf-8-sig", errors="replace")
+        else:
+            code = reply.text
+    if not code:
+        return None
+    # ``` ke andar paste kiya ho to hata do
+    code = re.sub(r"\A\s*```(?:python|py)?[ \t]*\n|\n?```\s*\Z", "", str(code))
+    return code if code.strip() else None
+
+
 @app.on_message(filters.command(["eval", "exec"]) & filters.user(app.owner))
 @app.on_edited_message(filters.command(["eval", "exec"]) & filters.user(app.owner))
 @lang.language()
 async def eval_handler(_, message: types.Message):
-    if len(message.command) < 2:
+    code = await _source(message)
+    if code is None:
         return await message.reply_text(message.lang["eval_inp"])
-
-    code = message.text.split(None, 1)[1]
     out_buf = io.StringIO()
 
     async def _eval_code() -> Tuple[str, Optional[str]]:
