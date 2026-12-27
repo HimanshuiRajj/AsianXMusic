@@ -78,10 +78,12 @@ class Config:
             ("MOOD_IMG", "mood"), ("PLAYLIST_IMG", "playlist"),
         ):
             setattr(self, key, getenv(key) or f"asian/assets/{file}.jpg")
-        self.START_IMG = getenv("START_IMG") or "asian/assets/start.mp4"
+        self.START_IMG = getenv("START_IMG") or "asian/assets/start.jpg"
         self.START_KIND = ""  # /ui se video / animation / photo
         self.COLOR_MAIN = (getenv("COLOR_MAIN") or "SUCCESS").upper()
         self.COLOR_OTHER = (getenv("COLOR_OTHER") or "PRIMARY").upper()
+        # table wala card design (false = purana look)
+        self.RICH_UI = _bool("RICH_UI", True)
         self.LOADING = getenv("LOADING") or "🎧 🎶 ⚡ 🔥 💫 🥀"
         self.START_ANIMATION = _bool("START_ANIMATION", True)
         self.START_ANIMATED = self.START_IMG.split("?")[0].lower().endswith((".mp4", ".gif"))

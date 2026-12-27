@@ -8,6 +8,7 @@ import re
 from pyrogram import enums, types
 
 from asian import app, config, lang
+from asian import lang as lang_store
 from asian.core.lang import lang_codes
 
 
@@ -52,9 +53,10 @@ class Inline:
 
     def btn(self, text: str, color: str = None, **kwargs) -> types.InlineKeyboardButton:
         """color: PRIMARY (neela), SUCCESS (hara), DANGER (laal). Purane app mein normal dikhta hai."""
-        # sirf 2 rang: main action hara, baaki sab neela
+        # hara = main action, laal = band/close, baaki neela
         if config.BUTTON_COLORS:
-            kwargs["style"] = enums.ButtonStyle[config.COLOR_MAIN if color == "SUCCESS" else config.COLOR_OTHER]
+            name = {"SUCCESS": config.COLOR_MAIN, "DANGER": "DANGER"}.get(color, config.COLOR_OTHER)
+            kwargs["style"] = enums.ButtonStyle[name]
         return self.ikb(text=text, **kwargs)
 
     def cancel_dl(self, text) -> types.InlineKeyboardMarkup:
@@ -194,13 +196,20 @@ class Inline:
     def start_key(
         self, lang: dict, private: bool = False
     ) -> types.InlineKeyboardMarkup:
+        def framed(key: str) -> str:
+            # owner ne /ui se text rakha ho to waise hi
+            if key in lang_store.custom:
+                return lang[key]
+            return f"˹ {re.sub(r'^[^\w(]+', '', lang[key])} ˼"
+
+        add_me = lang["add_me"] if "add_me" in lang_store.custom else f"✙ {re.sub(r'^[^\w(]+', '', lang['add_me'])} ✙"
         rows = [
-            [self.btn(label(lang, "add_me"), "SUCCESS", url=f"https://t.me/{app.username}?startgroup=true")],
-            [self.btn(label(lang, "help"), "PRIMARY", callback_data="help")],
+            [self.btn(add_me, url=f"https://t.me/{app.username}?startgroup=true")],
+            [self.btn(framed("help"), callback_data="help")],
         ]
-        links = [self.btn(label(lang, "support"), url=config.SUPPORT_CHAT)] if config.SUPPORT_CHAT else []
+        links = [self.btn(framed("support"), url=config.SUPPORT_CHAT)] if config.SUPPORT_CHAT else []
         if config.OWNER_USERNAME:
-            links.append(self.btn(lang["developer"], url=f"https://t.me/{config.OWNER_USERNAME}"))
+            links.append(self.btn(framed("developer"), url=f"https://t.me/{config.OWNER_USERNAME}"))
         if links:
             rows.append(links)
         if not private:

@@ -54,10 +54,16 @@ async def _send_start(message: types.Message, text: str, key, private: bool) -> 
         send, kind = message.reply_animation, "animation"
     else:
         send, kind = message.reply_photo, None
+    if kind and config.RICH_UI:
+        try:
+            await (message.reply_video if kind == "video" else message.reply_animation)(media, quote=not private)
+        except Exception:
+            pass
+        return await message.reply_text(text, reply_markup=key, quote=not private)
     try:
         sent = await send(_file_ids.get(media, media), caption=text, reply_markup=key, quote=not private)
-        if kind and getattr(sent, kind):
-            _file_ids[media] = getattr(sent, kind).file_id
+        if kind and (file := getattr(sent, kind, None)):
+            _file_ids[media] = file.file_id
     except Exception:
         # group mein GIF/photo band ho to sirf text
         await message.reply_text(text, reply_markup=key, quote=not private)

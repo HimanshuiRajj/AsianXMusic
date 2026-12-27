@@ -8,9 +8,10 @@ import html
 import pyrogram
 
 from asian import config, logger
+from asian.core.rich import RichUI
 
 
-class Bot(pyrogram.Client):
+class Bot(RichUI, pyrogram.Client):
     def __init__(self):
         super().__init__(
             name="asian",

@@ -7,7 +7,7 @@ import re
 
 from pyrogram import enums, errors, filters, types
 
-from asian import vc, app, config, db, lang, queue, tg, yt
+from asian import vc, app, config, db, lang, queue, thumb, tg, yt
 from asian.helpers import admin_check, buttons, can_manage_vc, utils
 from asian.helpers._inline import HELP_PARTS
 
@@ -120,7 +120,19 @@ async def _controls(_, query: types.CallbackQuery):
 
     try:
         body = query.message.caption or query.message.text
-        mtext = re.sub(r"\n\n<blockquote>.*?</blockquote>", "", body.html, flags=re.DOTALL)
+        if body:
+            mtext = re.sub(r"\n\n<blockquote>.*?</blockquote>", "", body.html, flags=re.DOTALL)
+        elif media := queue.get_current(chat_id):
+            mtext = query.lang["play_media"].format(media.url, utils.esc(media.title), media.duration, media.user)
+        else:
+            return
+        if not body and config.THUMB_GEN:
+            # thumbnail card ke andar hi rahe
+            photo = await thumb.generate(media) if getattr(media, "thumbnail", None) else config.DEFAULT_THUMB
+            return await query.edit_message_media(
+                types.InputMediaPhoto(media=photo, caption=f"{mtext}\n\n<blockquote>{reply}</blockquote>"),
+                reply_markup=buttons.controls(chat_id, status=status),
+            )
         await query.edit_message_text(
             f"{mtext}\n\n<blockquote>{reply}</blockquote>",
             reply_markup=buttons.controls(chat_id, status=status),

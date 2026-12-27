@@ -16,7 +16,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from pyrogram import enums, errors, filters, types
+from pyrogram import Client, enums, errors, filters, types
 
 from asian import app, db, lang, logger, tasks, userbot
 from asian.helpers import buttons
@@ -103,7 +103,7 @@ def _panel(doc: dict) -> tuple[str, types.InlineKeyboardMarkup]:
 
 async def _send_one(doc: dict, chat_id: int):
     if doc["kind"] == "text":
-        return await app.send_message(chat_id, doc["text"], reply_markup=_markup(doc["buttons"]))
+        return await Client.send_message(app, chat_id, doc["text"], reply_markup=_markup(doc["buttons"]))
     if doc["kind"] == "forward":
         return await app.forward_messages(chat_id, doc["source"][0], doc["source"][1])
     # text None = original caption waisa hi rahe
@@ -198,7 +198,7 @@ async def _apply_all(doc: dict, what: str) -> tuple[int, list]:
         else:
             markup = _markup(doc["buttons"])
             if what == "text" and doc["kind"] == "text":
-                action = lambda: app.edit_message_text(chat_id, msg_id, doc["text"], reply_markup=markup)
+                action = lambda: Client.edit_message_text(app, chat_id, msg_id, doc["text"], reply_markup=markup)
             elif what == "text":
                 action = lambda: app.edit_message_caption(chat_id, msg_id, doc["text"], reply_markup=markup)
             else:
@@ -217,7 +217,7 @@ async def _update_preview(doc: dict) -> None:
     markup = _markup(doc["buttons"])
     try:
         if doc["kind"] == "text":
-            await app.edit_message_text(chat_id, msg_id, doc["text"], reply_markup=markup)
+            await Client.edit_message_text(app, chat_id, msg_id, doc["text"], reply_markup=markup)
         elif doc["kind"] == "caption" and doc["text"] is not None:
             await app.edit_message_caption(chat_id, msg_id, doc["text"], reply_markup=markup)
         else:
