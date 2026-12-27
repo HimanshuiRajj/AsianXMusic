@@ -6,6 +6,7 @@
 from pyrogram import filters, types
 
 from asian import vc, app, db, lang, queue
+from asian.helpers import utils
 from asian.helpers._chat import with_chat
 from asian.helpers import can_manage_vc
 
@@ -18,11 +19,12 @@ async def _seek(_, m: types.Message):
     if len(m.command) < 2:
         return await m.reply_text(m.lang["play_seek_usage"].format(m.command[0]))
 
+    absolute = ":" in m.command[1]  # /seek 1:23 = seedha us jagah
     try:
-        to_seek = int(m.command[1])
+        to_seek = utils.to_seconds(m.command[1]) if absolute else int(m.command[1])
     except ValueError:
         return await m.reply_text(m.lang["play_seek_usage"].format(m.command[0]))
-    if to_seek < 10:
+    if to_seek < 10 and not absolute:
         return await m.reply_text(m.lang["play_seek_min"])
 
     if not await db.get_call(m.target):
@@ -36,14 +38,17 @@ async def _seek(_, m: types.Message):
         return await m.reply_text(m.lang["play_seek_no_dur"])
 
     sent = await m.reply_text(m.lang["play_seeking"])
-    if m.command[0].endswith("seekback"):
+    if absolute:
+        stype = m.lang["forward" if to_seek >= media.time else "backward"]
+        start_from = max(1, min(to_seek, media.duration_sec - 5))
+    elif m.command[0].endswith("seekback"):
         stype = m.lang["backward"]
-        start_from = media.time - to_seek
+        start_from = int(media.time) - to_seek
         if start_from < 1:
             start_from = 1
     else:
         stype = m.lang["forward"]
-        start_from = media.time + to_seek
+        start_from = int(media.time) + to_seek
         if start_from + 10 > media.duration_sec:
             start_from = max(1, media.duration_sec - 5)
 

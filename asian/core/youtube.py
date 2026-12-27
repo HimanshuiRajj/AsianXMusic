@@ -9,6 +9,7 @@ import yt_dlp
 import random
 import asyncio
 import aiohttp
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
 
@@ -37,15 +38,18 @@ class YouTube:
         self.warned = False
         self.cache: dict = {}
         self.locks: dict[str, asyncio.Lock] = {}
+        self.lock_users: dict[str, int] = {}
         self.regex = re.compile(
             r"(https?://)?(www\.|m\.|music\.)?"
             r"(youtube\.com/(watch\?v=|shorts/|live/|playlist\?list=)|youtu\.be/)"
-            r"([A-Za-z0-9_-]{11}|PL[A-Za-z0-9_-]+)([&?][^\s]*)?"
+            r"([A-Za-z0-9_-]{11}|PL[A-Za-z0-9_-]+)([&?][^\s]*)?",
+            re.IGNORECASE,
         )
         self.iregex = re.compile(
             r"https?://(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)"
             r"(?!/(watch\?v=[A-Za-z0-9_-]{11}|shorts/[A-Za-z0-9_-]{11}|live/[A-Za-z0-9_-]{11}"
-            r"|playlist\?list=PL[A-Za-z0-9_-]+|[A-Za-z0-9_-]{11}))\S*"
+            r"|playlist\?list=PL[A-Za-z0-9_-]+|[A-Za-z0-9_-]{11}))\S*",
+            re.IGNORECASE,
         )
 
     def get_cookies(self):
@@ -65,7 +69,10 @@ class YouTube:
         logger.info("Saving cookies from urls...")
         async with aiohttp.ClientSession() as session:
             for url in urls:
-                name = url.split("/")[-1]
+                name = os.path.basename(url.split("?")[0])
+                if not re.fullmatch(r"[\w.-]+", name):
+                    logger.warning("Skipping cookie URL with unsafe file name.")
+                    continue
                 link = f"https://batbin.me/raw/{name}" if "batbin.me" in url else url
                 async with session.get(link) as resp:
                     resp.raise_for_status()
@@ -112,6 +119,8 @@ class YouTube:
             if len(self.cache) >= 500:
                 self.cache.pop(next(iter(self.cache)))
             self.cache[key] = found[0]
+        else:
+            self.cache[key] = self.cache.pop(key)  # LRU: hit ko sabse naya banao
         return replace(self.cache[key], message_id=m_id, video=video)
 
     async def fetch(self, media) -> str | None:
@@ -127,18 +136,25 @@ class YouTube:
         try:
             plist = await Playlist.get(url)
             for data in plist["videos"][:limit]:
-                track = Track(
-                    id=data.get("id"),
-                    channel_name=data.get("channel", {}).get("name", ""),
-                    duration=data.get("duration"),
-                    duration_sec=utils.to_seconds(data.get("duration") or "0"),
-                    title=(data.get("title") or "")[:60],
-                    thumbnail=data.get("thumbnails")[-1].get("url").split("?")[0],
-                    url=data.get("link").split("&list=")[0],
-                    user=user,
-                    view_count="",
-                    video=video,
-                )
+                try:  # ek kharab video baaki playlist na roke
+                    duration = data.get("duration") or "00:00"
+                    thumbs = data.get("thumbnails") or [{}]
+                    link = data.get("link") or self.base + data["id"]
+                    track = Track(
+                        id=data.get("id"),
+                        channel_name=(data.get("channel") or {}).get("name") or "",
+                        duration=duration,
+                        duration_sec=utils.to_seconds(duration),
+                        title=(data.get("title") or "")[:60],
+                        thumbnail=(thumbs[-1].get("url") or "").split("?")[0],
+                        url=link.split("&list=")[0],
+                        user=user,
+                        view_count="",
+                        video=video,
+                    )
+                except Exception as ex:
+                    logger.warning("Playlist item skipped: %s", type(ex).__name__)
+                    continue
                 tracks.append(track)
         except Exception:
             pass
@@ -165,9 +181,22 @@ class YouTube:
         names = [f"{video_id}.v.mp4"] if video else [f"{video_id}.{e}" for e in ("webm", "m4a", "opus", "mp3")]
         return next((f"downloads/{n}" for n in names if Path(f"downloads/{n}").exists()), None)
 
+    @asynccontextmanager
+    async def _lock(self, key: str):
+        """Aakhri user ke jaate hi lock hata do, warna dict badhta rehta hai."""
+        lock = self.locks.setdefault(key, asyncio.Lock())
+        self.lock_users[key] = self.lock_users.get(key, 0) + 1
+        try:
+            async with lock:
+                yield
+        finally:
+            self.lock_users[key] -= 1
+            if not self.lock_users[key]:
+                del self.lock_users[key], self.locks[key]
+
     async def download(self, video_id: str, video: bool = False) -> str | None:
         # ek hi gaana do chats mein saath maanga ho to ek hi baar download ho
-        async with self.locks.setdefault(f"{video_id}:{video}", asyncio.Lock()):
+        async with self._lock(f"{video_id}:{video}"):
             if found := self._local(video_id, video):
                 return found
 

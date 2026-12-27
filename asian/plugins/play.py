@@ -45,7 +45,7 @@ async def play_hndlr(_, m: types.Message, chat_id: int, force: bool, video: bool
             if info:
                 secs = int(info.get("duration") or 0)
                 items = [Media(
-                    id=str(info["id"]), title=info.get("title", "SoundCloud")[:25], url=url,
+                    id=str(info["id"]), title=(info.get("title") or "SoundCloud")[:25], url=url,
                     duration=utils.format_duration(secs), duration_sec=secs, file_path=info["url"],
                 )]
 
@@ -102,6 +102,9 @@ def _pick_markup(results, user_id: int, chat_id: int, video: bool):
 async def _pick(_, query: types.CallbackQuery):
     _cmd, user_id, track_id, chat_id, video = query.data.split()
     if int(user_id) not in (0, query.from_user.id):
+        return await query.answer(query.lang["not_yours"], show_alert=True)
+    here = query.message.chat.id
+    if int(chat_id) != here and await db.get_setting(here, "channel") != int(chat_id):
         return await query.answer(query.lang["not_yours"], show_alert=True)
     if int(user_id) == 0 and await db.get_play_mode(query.message.chat.id):
         uid = query.from_user.id

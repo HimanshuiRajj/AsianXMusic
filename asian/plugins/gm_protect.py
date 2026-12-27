@@ -74,6 +74,8 @@ LOCKS = {
 IST = timezone(timedelta(hours=5, minutes=30))
 MEDIA = ("photo", "video", "voice", "audio", "document", "video_note")
 _floods: dict = {}
+_expiry: dict = {}  # (chat, user) -> floodtimer bucket kab tak rakhna hai
+_swept = 0.0
 _tasks: set = set()
 
 
@@ -128,19 +130,30 @@ async def _flood(m):
     if not limit and not timed:
         return False
     now = time.monotonic()
+    global _swept
+    if now - _swept > 60:
+        _swept = now
+        for key in [k for k, until in _expiry.items() if until < now]:
+            _expiry.pop(key)
+            _floods.pop(key, None)
     state = _floods.get(chat)
     if not state or state["user"] != user:
         state = _floods[chat] = {"user": user, "streak": []}
-    state["streak"].append(m.id)
-    recent = _floods.setdefault((chat, user), [])
-    recent.append((now, m.id))
+    if limit:
+        state["streak"].append(m.id)
+    else:
+        state["streak"].clear()
+    recent = []
     ids = []
     if timed:
+        recent = _floods.setdefault((chat, user), [])
+        _expiry[(chat, user)] = now + timed[1]
+        recent.append((now, m.id))
         recent[:] = [r for r in recent if now - r[0] <= timed[1]]
         if len(recent) >= timed[0]:
             ids = [i for _, i in recent]
     else:
-        recent.clear()
+        _floods.pop((chat, user), None)
     if limit and len(state["streak"]) >= limit:
         ids = state["streak"][:]
     if not ids:

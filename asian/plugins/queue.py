@@ -3,11 +3,11 @@
 # This file is part of AsianXMusic (based on AnonXMusic)
 
 
-from pyrogram import filters, types
+from pyrogram import errors, filters, types
 
-from asian import app, config, db, lang, queue, thumb
+from asian import app, config, db, lang, queue, thumb, vc
 from asian.helpers._chat import with_chat
-from asian.helpers import Track, buttons, utils
+from asian.helpers import Track, buttons, can_manage_vc, utils
 
 
 PER_PAGE = 8
@@ -82,3 +82,59 @@ async def _queue_page(_, query: types.CallbackQuery):
         await query.edit_message_caption(text, reply_markup=markup)
     else:
         await query.edit_message_text(text, reply_markup=markup)
+
+
+def _edit_markup(chat_id: int, items: list, page: int) -> types.InlineKeyboardMarkup:
+    upcoming = items[1:]
+    pages = max((len(upcoming) + PER_PAGE - 1) // PER_PAGE, 1)
+    page %= pages
+    rows = []
+    start = page * PER_PAGE
+    for pos, media in enumerate(upcoming[start:start + PER_PAGE], start=start + 1):
+        data = f"{chat_id} {page} {pos} {media.id}"
+        rows.append([
+            buttons.btn(f"{pos}. {media.title[:24]}", callback_data=f"qe open {chat_id} {page}"),
+            buttons.btn("↑", callback_data=f"qe up {data}"),
+            buttons.btn("✕", "DANGER", callback_data=f"qe rm {data}"),
+        ])
+    if pages > 1:
+        rows.append([
+            buttons.btn("«", callback_data=f"qe open {chat_id} {(page - 1) % pages}"),
+            buttons.btn(f"{page + 1} / {pages}", callback_data=f"qe open {chat_id} {page}"),
+            buttons.btn("»", callback_data=f"qe open {chat_id} {(page + 1) % pages}"),
+        ])
+    rows.append([buttons.btn("‹ Done", callback_data=f"q {page} {chat_id}")])
+    return types.InlineKeyboardMarkup(rows)
+
+
+@app.on_callback_query(filters.regex(r"^qe (open|up|rm) ") & ~app.bl_users)
+@lang.language()
+@can_manage_vc
+async def _queue_edit(_, query: types.CallbackQuery):
+    data = query.data.split()
+    action, chat_id, page = data[1], int(data[2]), int(data[3])
+    here = query.message.chat.id
+    if chat_id != here and await db.get_setting(here, "channel") != chat_id:
+        return await query.answer(query.lang["not_yours"], show_alert=True)
+    items = queue.get_queue(chat_id)
+    if not items:
+        return await query.answer(query.lang["not_playing"], show_alert=True)
+
+    note = None
+    if action != "open":
+        pos, track_id = int(data[4]), data[5]
+        # purana keyboard: us jagah ab koi aur gaana ho sakta hai
+        if not 0 < pos < len(items) or items[pos].id != track_id:
+            note = "Queue badal gayi, dobara dekho."
+        elif action == "rm":
+            vc.cleanup(queue.remove_at(chat_id, pos))
+            note = "Hata diya."
+        elif pos > 1:
+            queue.move(chat_id, pos, pos - 1)
+            note = "Upar kar diya."
+        items = queue.get_queue(chat_id)
+    await query.answer(note)
+    try:
+        await query.edit_message_reply_markup(reply_markup=_edit_markup(chat_id, items, page))
+    except errors.MessageNotModified:
+        pass

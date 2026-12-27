@@ -9,6 +9,7 @@ import asyncio
 from pyrogram import enums, errors, filters, types
 
 from asian import vc, app, config, db, lang, queue, tasks, userbot, yt
+from asian.core import effects
 from asian.helpers import buttons
 
 
@@ -51,7 +52,7 @@ async def track_time():
                 media = queue.get_current(chat_id)
                 if not media:
                     continue
-                media.time += 1
+                media.time += await effects.speed_of(chat_id, media)  # speed ke saath position
     except asyncio.CancelledError:
         raise
 
@@ -69,15 +70,15 @@ async def update_timer(length=10, sleep=12):
                 duration, message_id = media.duration_sec, media.message_id
                 if not duration or not message_id or not media.time:
                     continue
-                played = media.time
+                played = int(media.time)
                 remaining = max(duration - played, 0)
                 pos = min(int((played / duration) * length), length - 1)
                 timer = "━" * pos + "●" + "─" * (length - pos - 1)
 
                 if remaining <= 30:
-                    next = queue.get_next(chat_id, check=True)
-                    if next and not next.file_path:
-                        next.file_path = await yt.fetch(next)
+                    nxt = queue.get_next(chat_id, check=True)
+                    if nxt and not nxt.file_path:
+                        nxt.file_path = await yt.fetch(nxt)
 
                 if remaining < 10:
                     remove = True

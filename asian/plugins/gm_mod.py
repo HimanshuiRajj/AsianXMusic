@@ -211,6 +211,8 @@ async def _demote_cb(_, query):
     chat = query.message.chat
     if user_id == "0":
         return await query.message.delete()
+    if not await has_right(chat.id, query.from_user.id, "can_promote_members"):
+        return await query.answer("Aapko promote members right chahiye.", show_alert=True)
     try:
         await app.promote_chat_member(chat.id, int(user_id),
                                       privileges=types.ChatAdministratorRights(can_manage_chat=False))
@@ -254,7 +256,9 @@ async def _pin(_, m):
     elif name == "unpinall":
         await app.unpin_all_chat_messages(m.chat.id)
     else:
-        await app.unpin_chat_message(m.chat.id, reply.id if reply else 0)
+        if not reply:
+            return await m.reply_text("Message par reply karo.")
+        await app.unpin_chat_message(m.chat.id, reply.id)
     await log(m.chat, f"{name} by {m.from_user.mention}")
     await m.reply_text("Done ✅")
 

@@ -21,4 +21,7 @@ RUN uv sync --frozen --no-dev
 
 COPY . .
 
+HEALTHCHECK --interval=60s --timeout=10s --start-period=120s \
+    CMD test -z "$HEALTH_PORT" || curl -fsS "http://127.0.0.1:$HEALTH_PORT/health" || exit 1
+
 CMD ["bash", "start"]

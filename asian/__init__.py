@@ -64,12 +64,19 @@ vc = TgCall()
 
 async def stop() -> None:
     logger.info("Stopping...")
+    try:  # band hone se pehle aakhri queue snapshot
+        from asian.core import persist
+        await persist.save()
+    except Exception as ex:
+        logger.warning("Queue save failed: %s", type(ex).__name__)
     for task in tasks:
         task.cancel()
         try:
             await task
         except asyncio.exceptions.CancelledError:
             pass
+        except Exception as ex:  # mara hua task restart na roke
+            logger.warning("Background task failed: %s", type(ex).__name__)
 
     await app.exit()
     await userbot.exit()

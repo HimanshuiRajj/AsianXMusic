@@ -81,7 +81,10 @@ async def _song_cb(_, query: types.CallbackQuery):
                 chat_id, path, caption=info.get("title"),
                 duration=int(info.get("duration") or 0), supports_streaming=True,
             )
-        await query.message.delete()
+        try:
+            await query.message.delete()
+        except Exception:
+            pass  # file ja chuki hai, ise failure mat dikhao
     except Exception as ex:
         logger.warning("Song download failed: %s", ex)
         await query.edit_message_text(query.lang["play_error"].format(type(ex).__name__))

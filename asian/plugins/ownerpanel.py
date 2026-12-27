@@ -33,7 +33,7 @@ VALUES = {
 }
 COLORS = {"PRIMARY": "Blue", "SUCCESS": "Green", "DANGER": "Red"}
 FIRST = ["start_pm", "start_gp", "help_menu", "add_me", "help", "support", "developer", "channel",
-         "backup", "language", "back", "close", "tab_music", "tab_manage", "tab_group"]
+         "backup", "language", "back", "close", "tab_music", "tab_manage", "tab_group", "tab_owner"]
 _waiting: dict = {}  # user_id -> (prompt message id, type, key)
 
 

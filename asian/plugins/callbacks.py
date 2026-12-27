@@ -9,6 +9,7 @@ from pyrogram import enums, errors, filters, types
 
 from asian import vc, app, config, db, lang, queue, tg, yt
 from asian.helpers import admin_check, buttons, can_manage_vc, utils
+from asian.helpers._inline import HELP_PARTS
 
 
 @app.on_callback_query(filters.regex(r"^cancel_dl") & ~app.bl_users)
@@ -26,6 +27,11 @@ async def _controls(_, query: types.CallbackQuery):
     action, chat_id = args[1], int(args[2])
     qaction = len(args) == 4
     user = query.from_user.mention
+
+    # button data fake ho sakta hai: sirf isi group (ya uske linked channel) par control
+    here = query.message.chat.id
+    if chat_id != here and await db.get_setting(here, "channel") != chat_id:
+        return await query.answer(query.lang["not_yours"], show_alert=True)
 
     if not await db.get_call(chat_id):
         try:
@@ -56,9 +62,15 @@ async def _controls(_, query: types.CallbackQuery):
         paused = action == "pause"
         await (vc.pause if paused else vc.resume)(chat_id)
         if qaction:
+            # maujooda page number purane keyboard ke "1 / N" button se
+            page, pages = 0, 1
+            for row in getattr(query.message.reply_markup, "inline_keyboard", []):
+                if len(row) == 3 and str(row[1].callback_data).startswith("q "):
+                    page = int(row[1].callback_data.split()[1])
+                    pages = int(row[1].text.split("/")[-1])
             return await query.edit_message_reply_markup(
                 reply_markup=buttons.queue_markup(
-                    chat_id, query.lang["paused" if paused else "playing"], not paused
+                    chat_id, query.lang["paused" if paused else "playing"], not paused, page, pages
                 )
             )
         status = query.lang["paused"] if paused else None
@@ -89,7 +101,9 @@ async def _controls(_, query: types.CallbackQuery):
         if action == "skip":
             await vc.skip(chat_id)
         elif action == "replay":
-            queue.get_current(chat_id).user = user
+            if not (current := queue.get_current(chat_id)):
+                return
+            current.user = user
             await vc.replay(chat_id)
         else:
             await vc.stop(chat_id)
@@ -136,10 +150,13 @@ async def _help(_, query: types.CallbackQuery):
             reply_markup=buttons.start_key(query.lang, True),
         )
     if data[1] in ("back", "page"):
-        page = int(data[2]) if len(data) > 2 and data[2].isdigit() else 0
+        page, text = None, query.lang["help_menu"]
+        if data[1] == "page" and len(data) > 2 and data[2].isdigit():
+            page = int(data[2]) % len(HELP_PARTS)
+            text = f"<b>{query.lang[list(HELP_PARTS)[page]]}</b>"
         await query.answer()
         return await query.edit_message_text(
-            text=query.lang["help_menu"],
+            text=text,
             reply_markup=buttons.help_markup(query.lang, sudo=sudo, owner=owner, page=page, private=private),
         )
     elif data[1] == "close":
@@ -155,7 +172,8 @@ async def _help(_, query: types.CallbackQuery):
     text = query.lang[f"help_{data[1]}"]
     # bold/italic font mein text photo caption ki 1024 limit se bada ho jata hai
     if len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
-        text = lang.plain_en[f"help_{data[1]}"]
+        code = await db.get_lang(query.message.chat.id)
+        text = lang.plain.get(code, lang.plain_en)[f"help_{data[1]}"]
     await query.edit_message_text(
         text=text,
         reply_markup=buttons.help_markup(query.lang, back=data[1], sudo=sudo),

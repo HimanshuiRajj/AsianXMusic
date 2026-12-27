@@ -1,5 +1,6 @@
 """Welcome / goodbye, rules, join request, anti-ban, fun."""
 
+import asyncio
 import html
 import random
 import time
@@ -21,6 +22,19 @@ DEFAULT = {
 ON = {"welcome": "welcome", "goodbye": "leave_info"}
 TEXT = {"welcome": "welcome_text", "goodbye": "leave_text"}
 _last: dict = {}
+_pending: set = set()
+
+
+def _delete_later(chat_id: int, msg_id: int, seconds: int) -> None:
+    async def run():
+        await asyncio.sleep(seconds)
+        try:
+            await app.delete_messages(chat_id, msg_id)
+        except Exception:
+            pass
+    task = asyncio.create_task(run())
+    _pending.add(task)
+    task.add_done_callback(_pending.discard)
 
 
 def _fill(template, user, chat, count):
@@ -54,6 +68,8 @@ async def member_changed(chat, user, joined: bool) -> None:
     try:
         if await db.get_setting(chat.id, ON[kind], False):
             sent = await _greet(chat, user, kind)
+            if seconds := await db.get_setting(chat.id, "welcome_ttl", 0):
+                _delete_later(chat.id, sent.id, seconds)
             if await db.get_setting(chat.id, f"clean{kind}", True):
                 if old := _last.get((chat.id, kind)):
                     await app.delete_messages(chat.id, old)
@@ -78,6 +94,21 @@ async def _toggle(_, m):
     await m.reply_text(f"{name}: <b>{'on' if on else 'off'}</b>")
     if not name.startswith("clean"):
         await _greet(m.chat, m.from_user, kind)
+
+
+@app.on_message(cmd("welcomedelete"))
+async def _welcome_ttl(_, m):
+    if not await need(m, "can_change_info"):
+        return
+    value = args(m).lower()
+    if value == "off":
+        await db.set_setting(m.chat.id, "welcome_ttl", 0)
+        return await m.reply_text("Done ✅")
+    if value.isdecimal() and 10 <= int(value) <= 3600:
+        await db.set_setting(m.chat.id, "welcome_ttl", int(value))
+        return await m.reply_text(f"Welcome/goodbye message {value}s baad delete honge ✅")
+    now = await db.get_setting(m.chat.id, "welcome_ttl", 0)
+    await m.reply_text(f"Abhi: <b>{f'{now}s' if now else 'off'}</b>\n<code>/welcomedelete 60</code> (10-3600) ya <code>off</code>")
 
 
 @app.on_message(cmd("setwelcome", "setgoodbye", "setleave", "resetwelcome", "resetgoodbye", "setrules"))

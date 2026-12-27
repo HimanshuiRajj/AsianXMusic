@@ -14,6 +14,8 @@ OPTIONS = {
     "autoplay": ("Autoplay", [False, True], False),
     "everyone_control": ("Everyone controls", [False, True], False),
     "cleanmode": ("Clean mode", [False, True], False),
+    "voteskip": ("Vote skip", [False, True], False),
+    "cooldown": ("Play cooldown (sec)", [0, 10, 30, 60], 0),
     "audio_quality": ("Audio", AUDIO, "HIGH"),
     "video_quality": ("Video", VIDEO, "HD_720p"),
 }

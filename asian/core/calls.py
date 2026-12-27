@@ -16,7 +16,7 @@ from pytgcalls.pytgcalls_session import PyTgCallsSession
 
 from asian import (app, config, db, lang, logger,
                    queue, thumb, userbot, yt)
-from asian.core import radio
+from asian.core import effects, radio
 from asian.helpers import Media, Track, buttons, utils
 
 
@@ -105,7 +105,7 @@ class TgCall(PyTgCalls):
                 if media.video
                 else types.MediaStream.Flags.IGNORE
             ),
-            ffmpeg_parameters=f"-ss {seek_time}" if seek_time > 1 and not media.live else None,
+            ffmpeg_parameters=await effects.params(chat_id, media, seek_time),
         )
         try:
             await client.play(
@@ -123,6 +123,7 @@ class TgCall(PyTgCalls):
                     db.video_calls.discard(chat_id)
                 if getattr(media, "channel_name", None) and not media.auto:
                     await db.add_top(chat_id, media.user_id, media.id, media.title)
+                    await db.add_history(media.user_id, media.id, media.title)
                 text = _lang["play_media"].format(
                     media.url,
                     utils.esc(media.title),
@@ -194,6 +195,8 @@ class TgCall(PyTgCalls):
             return
 
         media = queue.get_current(chat_id)
+        if not media:
+            return
         _lang = await lang.get_lang(chat_id)
         msg = await app.send_message(chat_id=db.out(chat_id), text=_lang["play_again"])
         media.message_id = msg.id

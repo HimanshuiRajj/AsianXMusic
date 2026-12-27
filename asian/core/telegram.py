@@ -117,7 +117,7 @@ class Telegram:
 
                 complete = bool(result) and os.path.exists(file_path)
                 if complete and file_size:
-                    complete = os.path.getsize(file_path) == file_size
+                    complete = os.path.getsize(file_path) >= file_size - 1024
 
                 if not complete:
                     if os.path.exists(file_path):

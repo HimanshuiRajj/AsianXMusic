@@ -81,6 +81,8 @@ class Utilities:
                         continue
                     link = text[entity.offset: entity.offset + entity.length]
                     break
+            if link:
+                break  # command wala link pehle, reply wala baad mein
 
         if link:
             return link.split("&si")[0].split("?si")[0]

@@ -4,6 +4,7 @@
 
 
 import asyncio
+import time
 
 from pyrogram import enums, errors, types
 
@@ -80,6 +81,9 @@ async def ensure_assistant(m: types.Message, chat_id: int) -> bool:
     return True
 
 
+_last_play: dict = {}  # (chat, user) -> aakhri /play ka time
+
+
 def checkUB(play):
     async def wrapper(_, m: types.Message):
         if not m.from_user:
@@ -113,6 +117,14 @@ def checkUB(play):
                 and m.from_user.id not in app.sudoers
             ):
                 return await m.reply_text(m.lang["play_admin"])
+
+        if wait := await db.get_setting(m.chat.id, "cooldown", 0):
+            uid, now = m.from_user.id, time.monotonic()
+            left = wait - (now - _last_play.get((m.chat.id, uid), -wait))
+            if left > 0 and uid not in app.sudoers and uid not in await db.get_admins(m.chat.id) \
+                    and not await db.is_auth(m.chat.id, uid):
+                return await m.reply_text(f"⏳ {int(left) + 1}s baad dobara play karo.")
+            _last_play[(m.chat.id, uid)] = now
 
         if not await ensure_assistant(m, chat_id):
             return

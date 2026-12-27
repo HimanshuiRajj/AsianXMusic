@@ -50,6 +50,8 @@ class Config:
         self.THUMB_GEN = _bool("THUMB_GEN", True)
         self.VIDEO_PLAY = _bool("VIDEO_PLAY", True)
         self.LANG_CODE = getenv("LANG_CODE") or "en"
+        # 0 = health check band
+        self.HEALTH_PORT = _int("HEALTH_PORT")
 
         # Look: naam, font, button rang, thumbnail rang
         self.BOT_NAME = (getenv("BOT_NAME") or "").strip()[:64]

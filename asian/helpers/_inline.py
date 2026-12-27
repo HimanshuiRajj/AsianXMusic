@@ -18,7 +18,7 @@ SYMBOLS = {
     "more_settings": "≡", "play_mode": "◈", "cmd_delete": "⌫", "paused": "‖", "playing": "▷",
     "replayed": "↻", "skipped": "»", "stopped": "▢",
 }
-# (callback, title key, symbol) - menu ke 2 part
+# (callback, title key, symbol) - har section ka apna alag menu
 HELP_PARTS = {
     "tab_music": [
         ("play", "help_5", "▷"), ("queue", "help_6", "≣"), ("new", "help_12", "❉"),
@@ -27,14 +27,14 @@ HELP_PARTS = {
     ],
     "tab_manage": [
         ("admins", "help_0", "♛"), ("auth", "help_1", "✔"), ("manager", "help_13", "❖"),
-        ("blist", "help_2", "⊘"), ("stats", "help_7", "▤"), ("sudo", "help_8", "✪"),
-        ("owner", "help_10", "♚"),
+        ("blist", "help_2", "⊘"), ("stats", "help_7", "▤"),
     ],
     "tab_group": [
         ("greet", "help_15", "✦"), ("gadmin", "help_16", "♛"), ("mod", "help_17", "⊘"),
         ("locks", "help_18", "▣"), ("filters", "help_19", "⌕"), ("protect", "help_20", "◈"),
         ("afk", "help_21", "☾"), ("fun", "help_22", "♡"),
     ],
+    "tab_owner": [("sudo", "help_8", "✪"), ("owner", "help_10", "♚")],
 }
 
 
@@ -91,37 +91,40 @@ class Inline:
         return self.ikm(keyboard)
 
     def help_markup(
-        self, _lang: dict, back: str = None, sudo: bool = False, page: int = 0, owner: bool = False,
+        self, _lang: dict, back: str = None, sudo: bool = False, page: int = None, owner: bool = False,
         private: bool = False,
     ) -> types.InlineKeyboardMarkup:
+        """page=None: sections ki list. page=N: sirf us section ke buttons. back=topic: help text ke neeche."""
         # sudo button sirf sudo ko, owner button sirf owner ko
         hidden = {name for name, ok in (("sudo", sudo), ("owner", owner)) if not ok}
         parts = list(HELP_PARTS.values())
+        close = self.btn(label(_lang, "close"), "DANGER", callback_data="help close")
         if back:
             current = next((n for n, items in enumerate(parts) if any(i[0] == back for i in items)), 0)
             return self.ikm([[
-                self.btn(label(_lang, "back"), "PRIMARY", callback_data=f"help back {current}"),
-                self.btn(label(_lang, "close"), "DANGER", callback_data="help close"),
+                self.btn(label(_lang, "back"), "PRIMARY", callback_data=f"help page {current}"), close,
             ]])
 
-        page %= len(parts)
-        tabs = [
-            self.btn(
-                f"{'●' if n == page else '○'} {_lang[title]}", "PRIMARY" if n == page else None,
-                callback_data=f"help page {n}",
-            )
-            for n, title in enumerate(HELP_PARTS)
-        ]
+        if page is None:
+            # jis section mein user ke liye kuch nahi, wo dikhta hi nahi
+            sections = [
+                self.btn(_lang[title], "PRIMARY", callback_data=f"help page {n}")
+                for n, (title, items) in enumerate(HELP_PARTS.items())
+                if any(i[0] not in hidden for i in items)
+            ]
+            rows = [sections[i : i + 2] for i in range(0, len(sections), 2)]
+            last = [close]
+            if private:
+                last.insert(0, self.btn(label(_lang, "back"), callback_data="help home"))
+            return self.ikm(rows + [last])
+
         buttons = [
             self.btn(label(_lang, key, symbol), "SUCCESS" if cb == "new" else None, callback_data=f"help {cb}")
-            for cb, key, symbol in parts[page]
+            for cb, key, symbol in parts[page % len(parts)]
             if cb not in hidden
         ]
-        rows = [tabs] + [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
-        last = [self.btn(label(_lang, "close"), callback_data="help close")]
-        if private:
-            last.insert(0, self.btn(label(_lang, "back"), callback_data="help home"))
-        rows.append(last)
+        rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+        rows.append([self.btn(label(_lang, "back"), "PRIMARY", callback_data="help back"), close])
         return self.ikm(rows)
 
     def lang_markup(self, _lang: str) -> types.InlineKeyboardMarkup:
@@ -167,6 +170,7 @@ class Inline:
                 self.btn(text=f"{page + 1} / {pages}", callback_data=f"q {page} {chat_id}"),
                 self.btn(text="»", callback_data=f"q {(page + 1) % pages} {chat_id}"),
             ])
+        rows.append([self.btn("✎ Edit queue", callback_data=f"qe open {chat_id} {page}")])
         return self.ikm(rows)
 
     def settings_markup(

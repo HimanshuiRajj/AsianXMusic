@@ -10,8 +10,8 @@ import importlib
 from pyrogram import types
 
 from asian import (vc, app, config, db, logger,
-                   stop, thumb, userbot, yt)
-from asian.core import logbook, ui
+                   stop, tasks, thumb, userbot, yt)
+from asian.core import health, logbook, persist, ui
 from asian.plugins import all_modules
 
 
@@ -33,25 +33,26 @@ async def idle():
 
 MEMBER = {
     "play": "🎵 Play audio", "vplay": "🎬 Play video", "mood": "🎭 Songs by mood", "now": "🎧 Current track",
-    "queue": "📜 Upcoming tracks", "id": "◉ User and chat ID", "info": "✦ User info", "song": "📥 Download a song", "lyrics": "📝 Find lyrics",
+    "queue": "📜 Upcoming tracks", "id": "◉ User and chat ID", "info": "✦ User info", "song": "📥 Download a song", "lyrics": "📝 Find lyrics", "history": "🕘 Recently played",
     "playlist": "💾 Your saved songs", "doctor": "🩺 Fix playback problems", "help": "📖 All commands",
 }
 ADMIN = {
     "pause": "⏸ Pause", "resume": "▶️ Resume", "skip": "⏭ Next track", "stop": "⏹ End stream",
     "volume": "🔊 Volume 1-200", "sleep": "😴 Sleep timer", "autoplay": "♾ Autoplay on/off",
     "settings": "⚙️ Chat settings",
-    "manage": "❖ Welcome and video chat alerts", "radio": "♾ Endless mix from a song",
+    "manage": "❖ Welcome and video chat alerts", "radio": "♾ Endless mix from a song", "speed": "⏩ Speed 0.5-2x", "eq": "🎚 EQ preset",
 }
 PRIVATE = {
     "start": "🚀 Start the bot", "help": "📖 All commands", "song": "📥 Download a song",
     "lyrics": "📝 Find lyrics", "playlist": "💾 Your saved songs", "ping": "🏓 Bot status",
 }
 SUDO = {
-    "stats": "📊 Stats", "activevc": "📞 Active calls", "broadcast": "📣 Broadcast",
+    "stats": "📊 Stats", "activevc": "📞 Active calls", "broadcast": "📣 Broadcast", "broadcasts": "📣 Edit sent broadcasts",
     "maintenance": "🛠 Maintenance on/off", "ui": "❖ UI manager", "logs": "📄 Log file", "restart": "🔄 Restart",
 }
 OWNER = {
     "logmanager": "≣ Log manager", "groups": "◉ Group status",
+    "setcookies": "🍪 Set YouTube cookies", "backup": "💾 Database backup",
 }
 
 
@@ -102,6 +103,8 @@ async def main():
     logbook.start()
     await logbook.log("boot", f"<b>❖ Boot report</b>\n<blockquote>Modules: {len(all_modules)}\nGroups: {len(db.chats)} · Users: {len(db.users)}\nSudo: {len(app.sudoers)}</blockquote>")
     await set_commands()
+    await health.start()
+    tasks.append(asyncio.create_task(persist.run()))
     await idle()
     await stop()
 

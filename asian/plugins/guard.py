@@ -21,7 +21,7 @@ async def _guard(_, m: types.Message):
     reason = await _blocked_reason(m.chat, m.from_user)
     if not reason:
         return
-    strings = lang.languages[await db.get_lang(m.chat.id)]
+    strings = lang.languages.get(await db.get_lang(m.chat.id), lang.languages["en"])
     await m.reply_text(strings[reason])
     if reason == "private_only":
         await m.chat.leave()
@@ -34,7 +34,7 @@ async def _guard_cb(_, query: types.CallbackQuery):
         return
     reason = await _blocked_reason(query.message.chat, query.from_user)
     if reason:
-        strings = lang.languages[await db.get_lang(query.message.chat.id)]
+        strings = lang.languages.get(await db.get_lang(query.message.chat.id), lang.languages["en"])
         await query.answer(strings[reason], show_alert=True)
         query.stop_propagation()
 

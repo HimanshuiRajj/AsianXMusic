@@ -323,6 +323,43 @@ class MongoDB:
         return self.users
 
 
+    # HISTORY (user ke aakhri 20 gaane)
+    async def add_history(self, user_id: int, track_id: str, title: str) -> None:
+        await self.db.history.update_one(
+            {"_id": user_id},
+            {"$push": {"tracks": {"$each": [{"id": track_id, "title": title}], "$slice": -20}}},
+            upsert=True,
+        )
+
+    async def get_history(self, user_id: int) -> list[dict]:
+        doc = await self.db.history.find_one({"_id": user_id}) or {}
+        return doc.get("tracks", [])
+
+    # QUEUE SNAPSHOTS (restart ke baad wapas chalane ke liye)
+    async def save_queue(self, chat_id: int, doc: dict) -> None:
+        await self.db.queues.replace_one({"_id": chat_id}, {"_id": chat_id, **doc}, upsert=True)
+
+    async def get_queues(self) -> list[dict]:
+        return [doc async for doc in self.db.queues.find()]
+
+    async def del_queue(self, chat_id: int) -> None:
+        await self.db.queues.delete_one({"_id": chat_id})
+
+    async def due_broadcasts(self, now: int) -> list[dict]:
+        cursor = self.db.broadcasts.find({"status": "scheduled", "run_at": {"$lte": now}})
+        return [doc async for doc in cursor]
+
+    # BROADCASTS (bheje hue message IDs, taaki baad mein edit/delete ho sake)
+    async def save_broadcast(self, doc: dict) -> None:
+        await self.db.broadcasts.replace_one({"_id": doc["_id"]}, doc, upsert=True)
+
+    async def get_broadcast(self, bid: str) -> dict | None:
+        return await self.db.broadcasts.find_one({"_id": bid})
+
+    async def recent_broadcasts(self, limit: int) -> list[dict]:
+        cursor = self.db.broadcasts.find({"status": {"$in": ["sent", "scheduled"]}}).sort("at", -1).limit(limit)
+        return [doc async for doc in cursor]
+
     def out(self, chat_id: int) -> int:
         return self.out_chat.get(chat_id, chat_id)
 
