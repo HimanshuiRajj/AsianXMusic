@@ -8,8 +8,11 @@ import re
 from pyrogram import enums, errors, filters, types
 
 from asian import vc, app, config, db, lang, queue, thumb, tg, yt
+from asian.core import richtext
+from asian.core.rich import card, keep_photo
 from asian.helpers import admin_check, buttons, can_manage_vc, utils
 from asian.helpers._inline import HELP_PARTS
+from asian.plugins.ownerpanel import POPUPS, _is_button
 
 
 @app.on_callback_query(filters.regex(r"^cancel_dl") & ~app.bl_users)
@@ -141,6 +144,35 @@ async def _controls(_, query: types.CallbackQuery):
         pass
 
 
+async def _show(query: types.CallbackQuery, photo: str, text: str, markup) -> None:
+    """Text badlo aur photo saath rakho. Photo na lage to sirf text."""
+    try:
+        await query.edit_message_media(
+            types.InputMediaPhoto(media=photo, caption=keep_photo(text)), reply_markup=markup
+        )
+    except (errors.MessageNotModified, errors.FloodWait):
+        raise
+    except Exception:
+        await query.edit_message_text(text, reply_markup=markup)
+
+
+def _text_names() -> str:
+    """/setuitext ke saare naam, group wise band (tap karke khulte hain)."""
+    groups = {"Start and help": [], "Buttons": [], "Popups": [], "Messages": []}
+    for key in sorted(lang.plain_en):
+        if _is_button(key):
+            group = "Buttons"
+        elif key.startswith(("start_", "help_")):
+            group = "Start and help"
+        else:
+            group = "Popups" if key in POPUPS else "Messages"
+        groups[group].append(f"<code>{key}</code>")
+    return "".join(
+        f"<details><summary>{title} ({len(names)})</summary><p>{' · '.join(names)}</p></details>"
+        for title, names in groups.items()
+    )
+
+
 @app.on_callback_query(filters.regex(r"^help") & ~app.bl_users)
 @lang.language()
 async def _help(_, query: types.CallbackQuery):
@@ -157,19 +189,23 @@ async def _help(_, query: types.CallbackQuery):
     if data[1] == "home":
         await query.answer()
         name = f'<a href="tg://user?id={query.from_user.id}">{utils.esc(query.from_user.first_name or "")}</a>'
-        return await query.edit_message_text(
-            query.lang["start_pm"].format(name, utils.esc(app.name), config.SUPPORT_CHAT or "#"),
-            reply_markup=buttons.start_key(query.lang, True),
-        )
+        text = query.lang["start_pm"].format(name, utils.esc(app.name), config.SUPPORT_CHAT or "#")
+        markup = buttons.start_key(query.lang, True)
+        path = config.START_IMG.split("?")[0].lower()
+        if config.START_KIND in ("video", "animation") or config.START_ANIMATED or path.endswith(".mp4"):
+            return await query.edit_message_text(text, reply_markup=markup)
+        return await _show(query, config.START_IMG, text, markup)
     if data[1] in ("back", "page"):
         page, text = None, query.lang["help_menu"]
         if data[1] == "page" and len(data) > 2 and data[2].isdigit():
             page = int(data[2]) % len(HELP_PARTS)
-            text = f"<b>{query.lang[list(HELP_PARTS)[page]]}</b>"
+            tab = list(HELP_PARTS)[page]
+            heading = f"help_{tab}"
+            text = query.lang[heading] if heading in lang.custom else f"<b>{query.lang[tab]}</b>"
         await query.answer()
-        return await query.edit_message_text(
-            text=text,
-            reply_markup=buttons.help_markup(query.lang, sudo=sudo, owner=owner, page=page, private=private),
+        return await _show(
+            query, config.HELP_IMG, text,
+            buttons.help_markup(query.lang, sudo=sudo, owner=owner, page=page, private=private),
         )
     elif data[1] == "close":
         try:
@@ -178,18 +214,19 @@ async def _help(_, query: types.CallbackQuery):
         except Exception:
             return
 
-    if (data[1] == "sudo" and not sudo) or (data[1] == "owner" and not owner):
+    if (data[1] == "sudo" and not sudo) or (data[1] in ("owner", "uitext") and not owner):
         return await query.answer(query.lang["not_yours"], show_alert=True)
 
     text = query.lang[f"help_{data[1]}"]
+    if data[1] == "uitext" and config.RICH_UI:
+        # saare naam rich mode mein hi fit hote hain; warna /setuitext list
+        text = richtext.MARK + (card(text) or text) + _text_names()
     # bold/italic font mein text photo caption ki 1024 limit se bada ho jata hai
-    if f"help_{data[1]}" not in lang.custom and len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
+    if not config.RICH_UI and f"help_{data[1]}" not in lang.custom and len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
         code = await db.get_lang(query.message.chat.id)
         text = lang.plain.get(code, lang.plain_en)[f"help_{data[1]}"]
-    await query.edit_message_text(
-        text=text,
-        reply_markup=buttons.help_markup(query.lang, back=data[1], sudo=sudo),
-    )
+    await query.answer()
+    await _show(query, config.HELP_IMG, text, buttons.help_markup(query.lang, back=data[1], sudo=sudo))
 
 
 @app.on_callback_query(filters.regex(r"^settings") & ~app.bl_users)

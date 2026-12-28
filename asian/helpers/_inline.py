@@ -18,6 +18,7 @@ SYMBOLS = {
     "language": "⊕", "back": "‹", "close": "✕", "cancel": "✕", "play_now": "▷",
     "more_settings": "≡", "play_mode": "◈", "cmd_delete": "⌫", "paused": "‖", "playing": "▷",
     "replayed": "↻", "skipped": "»", "stopped": "▢",
+    "add_playlist": "✚", "edit_queue": "✎", "chat_manager": "❖",
 }
 # (callback, title key, symbol) - har section ka apna alag menu
 HELP_PARTS = {
@@ -35,7 +36,7 @@ HELP_PARTS = {
         ("locks", "help_18", "▣"), ("filters", "help_19", "⌕"), ("protect", "help_20", "◈"),
         ("afk", "help_21", "☾"), ("fun", "help_22", "♡"),
     ],
-    "tab_owner": [("sudo", "help_8", "✪"), ("owner", "help_10", "♚")],
+    "tab_owner": [("sudo", "help_8", "✪"), ("owner", "help_10", "♚"), ("uitext", "help_23", "✎")],
 }
 
 
@@ -44,6 +45,11 @@ def label(strings: dict, key: str, symbol: str = None) -> str:
         return strings[key]
     text = re.sub(r"^[^\w(]+", "", strings[key])
     return f"{symbol or SYMBOLS.get(key, '•')} {text}"
+
+
+def prefixed(symbol: str, key: str, text: str) -> str:
+    """label() jaisa, par text pehle se mila hua hai. Owner ka text jaisa hai waisa."""
+    return text if key in lang.custom else f"{symbol} {text.split(' ', 1)[-1]}"
 
 
 class Inline:
@@ -60,7 +66,7 @@ class Inline:
         return self.ikb(text=text, **kwargs)
 
     def cancel_dl(self, text) -> types.InlineKeyboardMarkup:
-        return self.ikm([[self.btn(text="✕ " + text.split(" ", 1)[-1], callback_data=f"cancel_dl")]])
+        return self.ikm([[self.btn(text=prefixed("✕", "cancel", text), callback_data="cancel_dl")]])
 
     def controls(
         self,
@@ -89,7 +95,7 @@ class Inline:
                     self.btn("▢", "DANGER", callback_data=f"controls stop {chat_id}"),
                 ]
             )
-            keyboard.append([self.btn(text="✚ Playlist", callback_data=f"pl add {chat_id}")])
+            keyboard.append([self.btn(label(lang_store.languages["en"], "add_playlist"), callback_data=f"pl add {chat_id}")])
         return self.ikm(keyboard)
 
     def help_markup(
@@ -98,7 +104,7 @@ class Inline:
     ) -> types.InlineKeyboardMarkup:
         """page=None: sections ki list. page=N: sirf us section ke buttons. back=topic: help text ke neeche."""
         # sudo button sirf sudo ko, owner button sirf owner ko
-        hidden = {name for name, ok in (("sudo", sudo), ("owner", owner)) if not ok}
+        hidden = {name for name, ok in (("sudo", sudo), ("owner", owner), ("uitext", owner)) if not ok}
         parts = list(HELP_PARTS.values())
         close = self.btn(label(_lang, "close"), "DANGER", callback_data="help close")
         if back:
@@ -145,7 +151,7 @@ class Inline:
     def ping_markup(self, text: str) -> types.InlineKeyboardMarkup | None:
         if not config.SUPPORT_CHAT:
             return None
-        return self.ikm([[self.btn(text="✦ " + text.split(" ", 1)[-1], url=config.SUPPORT_CHAT)]])
+        return self.ikm([[self.btn(text=prefixed("✦", "support", text), url=config.SUPPORT_CHAT)]])
 
     def play_queued(
         self, chat_id: int, item_id: str, _text: str
@@ -154,7 +160,7 @@ class Inline:
             [
                 [
                     self.btn(
-                        text="▷ " + _text.split(" ", 1)[-1], callback_data=f"controls force {chat_id} {item_id}"
+                        text=prefixed("▷", "play_now", _text), callback_data=f"controls force {chat_id} {item_id}"
                     )
                 ]
             ]
@@ -165,14 +171,14 @@ class Inline:
     ) -> types.InlineKeyboardMarkup:
         _action = "pause" if playing else "resume"
         symbol = "▷" if playing else "‖"
-        rows = [[self.btn(f"{symbol} {_text.split(' ', 1)[-1]}", "PRIMARY", callback_data=f"controls {_action} {chat_id} q")]]
+        rows = [[self.btn(prefixed(symbol, "playing" if playing else "paused", _text), "PRIMARY", callback_data=f"controls {_action} {chat_id} q")]]
         if pages > 1:
             rows.append([
                 self.btn(text="«", callback_data=f"q {(page - 1) % pages} {chat_id}"),
                 self.btn(text=f"{page + 1} / {pages}", callback_data=f"q {page} {chat_id}"),
                 self.btn(text="»", callback_data=f"q {(page + 1) % pages} {chat_id}"),
             ])
-        rows.append([self.btn("✎ Edit queue", callback_data=f"qe open {chat_id} {page}")])
+        rows.append([self.btn(label(lang_store.languages["en"], "edit_queue"), callback_data=f"qe open {chat_id} {page}")])
         return self.ikm(rows)
 
     def settings_markup(
@@ -190,7 +196,7 @@ class Inline:
             )
         ]
         rows.append([self.btn(text=label(lang, "more_settings"), callback_data="more")])
-        rows.append([self.btn(text="❖ Chat manager", callback_data="mg open")])
+        rows.append([self.btn(text=label(lang, "chat_manager"), callback_data="mg open")])
         return self.ikm(rows)
 
     def start_key(

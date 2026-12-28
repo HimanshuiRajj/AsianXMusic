@@ -45,6 +45,8 @@ def _inline(node) -> str:
     if kind == "MathematicalExpression":
         return f"<tg-math>{html.escape(node.expression, quote=False)}</tg-math>"
     body = _inline(getattr(node, "text", None))
+    if kind == "AnchorLink":
+        return f'<a href="#{html.escape(node.anchor_name)}">{body}</a>'
     if kind in _WRAP:
         return f"<{_WRAP[kind]}>{body}</{_WRAP[kind]}>"
     if kind == "Url":
@@ -76,6 +78,8 @@ def _block(block, skipped: list) -> str:
         return f"<h{block.size}>{_inline(block.text)}</h{block.size}>"
     if kind == "Footer":
         return f"<footer>{_inline(block.text)}</footer>"
+    if kind == "Anchor":
+        return f'<a name="{html.escape(block.name)}"></a>'
     if kind == "Divider":
         return "<hr/>"
     if kind == "Preformatted":
@@ -123,10 +127,16 @@ def from_message(rich_message) -> tuple[str, list]:
 _BLOCKS = r"</?(?:p|h[1-6]|table|caption|tr|td|th|ul|ol|li|details|summary|blockquote|aside|footer|hr)\b[^>]*>"
 
 
+def centered(content: str) -> str:
+    """Telegram heading mein align nahi hota, isliye bina border wala ek cell."""
+    return f'<table><tr><td align="center" valign="middle">{content}</td></tr></table>'
+
+
 def to_html(text: str) -> str:
     """Bhejne layak Rich HTML. Code ne jo '\\n' se text joda hai wo <br> banta hai."""
     parts = re.split(r"(<pre>.*?</pre>)", text.replace(MARK, ""), flags=re.S)
     for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r"<h([1-6])>(.*?)</h\1>", lambda m: centered(f"<b>{m[2]}</b>"), parts[i], flags=re.S)
         joined = re.sub(rf"\n*({_BLOCKS})\n*", r"\1", parts[i].strip("\n"))
         parts[i] = joined.replace("\n", "<br>")
     return "".join(parts)

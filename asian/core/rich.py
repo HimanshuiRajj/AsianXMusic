@@ -5,12 +5,14 @@ RICH_UI=false se poora band.
 """
 
 import asyncio
+import os
 import re
 
 from pyrogram import enums, errors, raw, types, utils
+from pyrogram.file_id import FileType
 
 from asian import config, logger
-from asian.core.richtext import is_rich, to_html, to_plain
+from asian.core.richtext import MARK, is_rich, to_html, to_plain
 
 _QUOTE = re.compile(r"</?blockquote[^>]*>")
 _TAG = re.compile(r"<(/?)([a-zA-Z][\w-]*)([^>]*)>")
@@ -44,8 +46,20 @@ def card(text: str) -> str | None:
     rows = _rows(text)
     if not 1 < len(rows) <= MAX_ROWS:
         return None
-    body = "".join(f"<tr><td>{row}</td></tr>" for row in rows)
+    # blockquote ke upar wali pehli line title hai: beech mein
+    title = not text.lstrip().startswith("<blockquote")
+    body = "".join(
+        f'<tr><td align="center">{row}</td></tr>' if title and not i else f"<tr><td>{row}</td></tr>"
+        for i, row in enumerate(rows)
+    )
     return f"<table bordered striped>{body}</table>"
+
+
+def keep_photo(text: str) -> str:
+    """Photo wale menu ka text: rich mode mein hamesha card bane, taaki photo upar tiki rahe."""
+    if not config.RICH_UI or is_rich(text):
+        return text
+    return MARK + (card(text) or text)
 
 
 class _Message(types.InputRichMessage):
@@ -74,6 +88,9 @@ class RichUI:
         )
 
     async def _upload(self, chat_id, path: str):
+        if path not in self._photos and not os.path.isfile(path):
+            # /ui se rakhi photo file_id hoti hai
+            return utils.get_input_media_from_file_id(path, FileType.PHOTO).id
         if path not in self._photos:
             media = await self.invoke(raw.functions.messages.UploadMedia(
                 peer=await self.resolve_peer(chat_id),
@@ -145,8 +162,8 @@ class RichUI:
         return await self.send_message(chat_id, text, **rest)
 
     async def send_photo(self, chat_id, photo, caption="", **kwargs):
-        # file_id / BytesIO jaisi cheezein purane raaste se
-        usable = isinstance(photo, str) and (photo.startswith("http") or "." in photo)
+        # BytesIO jaisi cheezein purane raaste se
+        usable = isinstance(photo, str)
         if is_rich(caption):
             if self._use_card(chat_id, kwargs):
                 if usable:
@@ -195,7 +212,7 @@ class RichUI:
 
     async def edit_message_media(self, chat_id, message_id, media, **kwargs):
         path = getattr(media, "media", None)
-        usable = isinstance(media, types.InputMediaPhoto) and isinstance(path, str) and "." in path
+        usable = isinstance(media, types.InputMediaPhoto) and isinstance(path, str)
         caption = getattr(media, "caption", None)
         rich = is_rich(caption)
         if usable and self._use_card(chat_id, {}) and (html := to_html(caption) if rich else card(caption)):

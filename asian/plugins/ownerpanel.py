@@ -11,6 +11,7 @@ from asian.core import logbook, richtext, ui
 from asian.core.style import FONTS
 
 from asian.helpers import buttons
+from asian.helpers._inline import SYMBOLS
 
 B = buttons.btn
 FONT_CHOICES = [*FONTS, "normal"]
@@ -43,7 +44,8 @@ def _keys() -> list[str]:
 
 
 def _is_button(key: str) -> bool:
-    return not key.startswith(("start_", "help_")) or key.removeprefix("help_").isdecimal()
+    return (key in SYMBOLS or key == "developer" or key.startswith("tab_")
+            or key.removeprefix("help_").isdecimal())
 
 
 def _rows(items, width=2):
@@ -135,13 +137,38 @@ async def _ui_cb(_, query: types.CallbackQuery):
     await query.edit_message_text(text, reply_markup=markup)
 
 
-# popup / button wale keys: inmein table ya heading nahi chalta
-PLAIN_ONLY = {"not_yours", "not_playing", "dl_not_found", "user_no_perms", "play_expired", "processing"}
+# popup wale keys: Telegram popup mein sirf saada text dikhta hai (max 200)
+POPUPS = {
+    "not_yours", "not_playing", "dl_not_found", "user_no_perms", "processing", "play_already_paused",
+    "play_not_paused", "lang_same", "lang_change", "playlist_only_yt", "playlist_exists", "playlist_full",
+    "playlist_added", "playlist_empty", "group_only", "gcast_active", "done",
+}
+
+
+_SONG = "{0} link · {1} naam · {2} duration · {3} kisne lagaya"
+PLACEHOLDERS = {
+    "play_media": _SONG,
+    "queue_curr": _SONG,
+    "play_queued": "{0} number · {1} link · {2} naam · {3} duration · {4} kisne lagaya",
+    "now_card": "{0} link · {1} naam · {2} {3} {4} progress · {5} kisne lagaya",
+}
+
+
+_LINK = "https://youtube.com"
+SAMPLES = {
+    "play_media": (_LINK, "Sample Song", "3:45", "User"),
+    "queue_curr": (_LINK, "Sample Song", "3:45", "User"),
+    "play_queued": ("1", _LINK, "Sample Song", "3:45", "User"),
+    "now_card": (_LINK, "Sample Song", "1:10", "━●──", "3:45", "User"),
+}
+
+
+def _plain_only(key: str) -> bool:
+    return _is_button(key) or key in POPUPS
 
 
 def read_value(key: str, typed_html: str | None, typed_plain: str, source) -> tuple[str, list]:
     """(save hone wala text, chhoote hue blocks). source = rich / text / caption wala message."""
-    button = (_is_button(key) and key in FIRST) or key.removeprefix("help_").isdecimal()
     skipped: list = []
     if typed_html is not None:
         # command ke saath haath se likha <table> ... bhi chalta hai
@@ -157,7 +184,7 @@ def read_value(key: str, typed_html: str | None, typed_plain: str, source) -> tu
     value = value.strip()
     if value == "/default":
         return value, skipped
-    if button:
+    if _plain_only(key):
         value = html.unescape(re.sub(r"<[^>]+>", "", richtext.to_plain(value)))
     return value, skipped
 
@@ -174,11 +201,14 @@ def check_text(key: str, value: str) -> str | None:
         return "Curly brackets { } galat hain."
     visible = html.unescape(re.sub(r"<[^>]+>", "", value))
     rich = richtext.is_rich(value)
-    if rich and (key in PLAIN_ONLY or _is_button(key) and (key in FIRST or key.removeprefix("help_").isdecimal())):
-        return "Is button / popup mein table ya rich format nahi chalta, saada text bhejo."
-    limit = 30000 if rich else 1024 if key.startswith(("start_", "help_")) else 3500
-    if _is_button(key) and key in FIRST:
+    caption = key.startswith("start_") or key.startswith("help_") and not config.RICH_UI
+    limit = 30000 if rich else 1024 if caption else 3500
+    if _is_button(key):
         limit = 40
+    elif key in POPUPS:
+        limit = 200
+    if not visible.strip():
+        return "Text khali hai."
     if len(visible.encode("utf-16-le")) // 2 > limit:
         return f"Bahut lamba hai (max {limit})."
     return None
@@ -371,13 +401,11 @@ async def set_ui_text(_, m: types.Message):
 
     if error := check_text(key, value):
         return await m.reply_text(error)
-    button = (_is_button(key) and key in FIRST) or key.removeprefix("help_").isdecimal()
-
-    if not button:
+    if not _plain_only(key):
         # save se pehle preview: Telegram mana kare to purana text hi rahe
         sample = (m.from_user.mention, html.escape(app.name), config.SUPPORT_CHAT or "#")
         try:
-            preview = value.format(*sample, *["1"] * 9)
+            preview = value.format(*SAMPLES.get(key, (*sample, *["1"] * 9)))
             if richtext.is_rich(value) and config.RICH_UI:
                 await app.send_rich_message(
                     m.chat.id, types.InputRichMessage(html=richtext.to_html(preview)))
@@ -391,6 +419,10 @@ async def set_ui_text(_, m: types.Message):
     await db.set_setting(0, "ui_texts", texts)
     await ui.load()
     note = f"<b>{key}</b> save ho gaya ✅"
+    if missing := sorted(set(re.findall(r"\{[^{}]*\}", lang.plain_en[key])) - set(re.findall(r"\{[^{}]*\}", value))):
+        note += f"\nDhyan do: <code>{html.escape(' '.join(missing))}</code> nahi hai, wo jaankari message mein nahi dikhegi."
+        if key in PLACEHOLDERS:
+            note += f"\n<code>{PLACEHOLDERS[key]}</code>"
     if skipped:
         note += "\nPhoto / video / map wale hisse save nahi hue (photo ke liye /ui)."
     await m.reply_text(note)

@@ -7,6 +7,7 @@ from pyrogram import enums, filters, types
 
 from asian import app, config, db, lang
 from asian.core import logbook
+from asian.core.rich import keep_photo
 from asian.core.style import fancy
 from asian.helpers import buttons, utils
 
@@ -16,7 +17,7 @@ from asian.helpers import buttons, utils
 async def _help(_, m: types.Message):
     uid = m.from_user.id if m.from_user else 0
     await utils.send_photo(
-        m, config.HELP_IMG, m.lang["help_menu"],
+        m, config.HELP_IMG, keep_photo(m.lang["help_menu"]),
         buttons.help_markup(m.lang, sudo=uid in app.sudoers, owner=uid in app.owner, private=True),
     )
 

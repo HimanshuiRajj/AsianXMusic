@@ -255,5 +255,14 @@
     "tab_music": "♫ Music",
     "tab_manage": "⚙ Manage",
     "tab_group": "🛡 Group",
-    "tab_owner": "♚ Owner"
+    "tab_owner": "♚ Owner",
+    "add_playlist": "✚ Playlist",
+    "edit_queue": "✎ Edit queue",
+    "chat_manager": "❖ Chat manager",
+    "help_tab_music": "<b>♫ Music</b>",
+    "help_tab_manage": "<b>⚙ Manage</b>",
+    "help_tab_group": "<b>🛡 Group</b>",
+    "help_tab_owner": "<b>♚ Owner</b>",
+    "help_23": "✎ UI text",
+    "help_uitext": "✎ <b>Owner: UI text and more commands</b>\n<blockquote>/setuitext <code>name text</code> · Change any text or button\n/setuitext <code>name</code> · Reply to a message (table, rich)\n/setuitext <code>name /default</code> · Restore\n/setuitext <code>list</code> · Every name with its text</blockquote>\n<blockquote>/backup · Back up the bot's data\n/setcookies · Set YouTube cookies\n/authlist · Authorized users\n/playforce · /vplayforce · Force play</blockquote>"
 }
