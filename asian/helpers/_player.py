@@ -31,8 +31,10 @@ async def enqueue(
         if len(db.video_calls) >= limit:
             return await sent.edit_text(m.lang["video_limit"])
 
+    # plain str: user.mention ek Link object hai jo asdict() (queue save) mein fail hota hai
+    mention = f'<a href="tg://user?id={user.id}">{utils.esc(user.first_name or "User")}</a>'
     for item in allowed:
-        item.user = user.mention
+        item.user = mention
         item.user_id = user.id
 
     free = config.QUEUE_LIMIT - queue.user_count(chat_id)
@@ -58,7 +60,7 @@ async def enqueue(
 
     if not force and (position != 0 or busy):
         await sent.edit_text(
-            m.lang["play_queued"].format(position, first.url, utils.esc(first.title), first.duration, user.mention),
+            m.lang["play_queued"].format(position, first.url, utils.esc(first.title), first.duration, mention),
             reply_markup=buttons.play_queued(chat_id, first.id, m.lang["play_now"]),
         )
     else:

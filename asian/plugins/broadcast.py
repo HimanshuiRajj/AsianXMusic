@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 """
 /broadcast [-nochat|-nobot] [-user] [-assistant] [-forward] [-pin|-pinloud] [text]
@@ -159,16 +159,19 @@ async def _deliver(doc: dict, panel: types.Message, strings: dict) -> None:
 
     if doc["assistant"] and doc["body"]:
         for client in userbot.clients:
-            async for dialog in client.get_dialogs():
-                if dialog.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-                    continue
-                ok, out = await _attempt(
-                    dialog.chat.id, lambda: client.send_message(dialog.chat.id, doc["body"]), failed
-                )
-                if ok and out:
-                    counts["assistant"] += 1
-                    doc["targets"].append([dialog.chat.id, out.id, client.id])
-                await asyncio.sleep(3)
+            try:
+                async for dialog in client.get_dialogs():
+                    if dialog.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
+                        continue
+                    ok, out = await _attempt(
+                        dialog.chat.id, lambda: client.send_message(dialog.chat.id, doc["body"]), failed
+                    )
+                    if ok and out:
+                        counts["assistant"] += 1
+                        doc["targets"].append([dialog.chat.id, out.id, client.id])
+                    await asyncio.sleep(3)
+            except Exception as ex:  # ek assistant atke to baaki aur report na ruke
+                failed.append(f"assistant {client.id} - {type(ex).__name__}")
 
     await db.save_broadcast(doc)
     result = strings["gcast_end"].format(counts["groups"], counts["users"])
@@ -230,10 +233,18 @@ async def _update_preview(doc: dict) -> None:
 @lang.language()
 async def _broadcast(_, message: types.Message):
     flags = {w for w in message.command[1:] if w in FLAGS}
-    raw = message.text.html if message.text else ""
+    content = message.text or message.caption
+    raw = content.html if content else ""
     raw = re.sub(r"/(?:broadcast|gcast)(?:@\w+)?", "", raw, count=1, flags=re.I)
-    text = " ".join(w for w in raw.split(" ") if w.strip() not in FLAGS).strip()
+    # flag ke baad nayi line ho to bhi hatao
+    for flag in FLAGS:
+        raw = re.sub(rf"(?<!\S){flag}(?!\S)[ \t]*", "", raw)
+    text = raw.strip()
     msg = message.reply_to_message
+    # photo / video ke caption mein /broadcast likha ho to wahi message bhejo
+    own_media = not msg and any(getattr(message, k, None) for k in CAPTIONED)
+    if own_media:
+        msg = message
     if not msg and not text:
         return await message.reply_text(message.lang["gcast_usage"])
 
@@ -253,6 +264,8 @@ async def _broadcast(_, message: types.Message):
         doc["source"] = [msg.chat.id, msg.id]
         if "-forward" in flags:
             doc["kind"], doc["text"] = "forward", None
+        elif own_media:
+            doc["kind"] = "caption"  # text = caption bina command ke
         elif msg.text:
             doc["text"] = msg.text.html
         else:
@@ -262,7 +275,7 @@ async def _broadcast(_, message: types.Message):
         keyboard = getattr(msg.reply_markup, "inline_keyboard", None) or []
         doc["buttons"] = [row for row in ([[b.text, b.url] for b in r if b.url] for r in keyboard) if row]
     # assistant sirf text bhejta hai
-    if msg and not text:
+    if msg and not own_media:
         doc["body"] = (msg.text or msg.caption).html if (msg.text or msg.caption) else ""
     else:
         doc["body"] = text

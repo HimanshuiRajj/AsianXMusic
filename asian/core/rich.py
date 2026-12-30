@@ -1,4 +1,8 @@
-"""Card UI: bot ke <blockquote> wale messages ko table wale Rich Message mein badalta hai.
+# Copyright (c) 2026 Asian Music
+# Licensed under the MIT License.
+
+"""Card UI (CARD_UI=true): bot ke <blockquote> wale messages ko table wale Rich Message mein badalta hai.
+Default band hai, messages quote mein jate hain. /setuitext ke rich text is se alag chalte hain.
 
 Koi bhi dikkat ho (purana server, media fail) to wahi message purane tareeke se jata hai.
 RICH_UI=false se poora band.
@@ -41,7 +45,7 @@ def _rows(text: str) -> list[str]:
 
 def card(text: str) -> str | None:
     """Table wala HTML, ya None agar ye message card nahi banna chahiye."""
-    if not text or "<blockquote" not in text or "<pre" in text:
+    if not config.CARD_UI or not text or "<blockquote" not in text or "<pre" in text:
         return None
     rows = _rows(text)
     if not 1 < len(rows) <= MAX_ROWS:
@@ -57,7 +61,7 @@ def card(text: str) -> str | None:
 
 def keep_photo(text: str) -> str:
     """Photo wale menu ka text: rich mode mein hamesha card bane, taaki photo upar tiki rahe."""
-    if not config.RICH_UI or is_rich(text):
+    if not config.CARD_UI or is_rich(text):
         return text
     return MARK + (card(text) or text)
 

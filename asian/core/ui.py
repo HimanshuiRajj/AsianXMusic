@@ -3,6 +3,7 @@
 import html
 
 from asian import app, config, db, lang, logger
+from asian.core import economy
 
 # db key: config attribute
 FIELDS = {
@@ -22,8 +23,10 @@ FIELDS = {
     "ui_channel": "SUPPORT_CHANNEL",
     "ui_backup": "BACKUP_CHAT",
     "ui_developer": "OWNER_USERNAME",
+    "ui_card": "CARD_UI",
     **{f"ui_{name.lower()}": name for name in (
-        "START_GROUP_IMG", "HELP_IMG", "PING_IMG", "STATS_IMG", "MOOD_IMG", "PLAYLIST_IMG", "DEFAULT_THUMB")},
+        "START_GROUP_IMG", "HELP_IMG", "PING_IMG", "STATS_IMG", "MOOD_IMG", "PLAYLIST_IMG", "DEFAULT_THUMB",
+        "GAMES_IMG", "ECONOMY_IMG", "HACK_IMG", "CARD_IMG", "ROULETTE_IMG")},
 }
 _defaults: dict = {}
 
@@ -41,6 +44,7 @@ async def load() -> None:
     lang.custom = await db.get_setting(0, "ui_texts") or {}
     lang.apply_font()
     apply_name(config.BOT_NAME)
+    economy.apply_rules(await db.get_setting(0, "game_rules") or {})
 
 
 async def set_value(key: str, value) -> None:

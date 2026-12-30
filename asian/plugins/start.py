@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 import asyncio
 from pyrogram import enums, filters, types
@@ -55,7 +55,7 @@ async def _send_start(message: types.Message, text: str, key, private: bool) -> 
         send, kind = message.reply_animation, "animation"
     else:
         send, kind = message.reply_photo, None
-    if kind and config.RICH_UI:
+    if kind and config.CARD_UI:
         try:
             await (message.reply_video if kind == "video" else message.reply_animation)(media, quote=not private)
         except Exception:

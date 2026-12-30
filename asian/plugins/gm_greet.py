@@ -226,7 +226,7 @@ async def _antiban_status(_, m):
 
 ACTIONS = {
     "hug": "hugged", "kiss": "kissed", "cuddle": "cuddled", "pat": "patted", "handhold": "held hands with",
-    "highfive": "high-fived", "poke": "poked", "slap": "slapped", "kill": "defeated", "bite": "bit",
+    "highfive": "high-fived", "poke": "poked", "slap": "slapped", "bite": "bit",
     "bonk": "bonked",
 }
 ASK = ("hug", "kiss", "cuddle")

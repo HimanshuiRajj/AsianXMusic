@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Asian Music
+# Licensed under the MIT License.
+
 """/setuitext ke rich (table, heading, list...) text: incoming blocks -> HTML, aur purane look ke liye fallback.
 
 Aise text ke aage MARK laga hota hai; bot.py ka RichUI use dekh kar Rich Message bhejta hai.

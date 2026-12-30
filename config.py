@@ -76,6 +76,8 @@ class Config:
             ("DEFAULT_THUMB", "default"), ("PING_IMG", "ping"), 
             ("START_GROUP_IMG", "start_group"), ("HELP_IMG", "help"), ("STATS_IMG", "stats"),
             ("MOOD_IMG", "mood"), ("PLAYLIST_IMG", "playlist"),
+            ("GAMES_IMG", "games"), ("ECONOMY_IMG", "economy"), ("HACK_IMG", "hack"),
+            ("CARD_IMG", "card"), ("ROULETTE_IMG", "roulette"),
         ):
             setattr(self, key, getenv(key) or f"asian/assets/{file}.jpg")
         self.START_IMG = getenv("START_IMG") or "asian/assets/start.jpg"
@@ -84,6 +86,8 @@ class Config:
         self.COLOR_OTHER = (getenv("COLOR_OTHER") or "PRIMARY").upper()
         # table wala card design (false = purana look)
         self.RICH_UI = _bool("RICH_UI", True)
+        # true = quote wale messages table card ban jate hain; false = sirf quote
+        self.CARD_UI = self.RICH_UI and _bool("CARD_UI", False)
         self.LOADING = getenv("LOADING") or "🎧 🎶 ⚡ 🔥 💫 🥀"
         self.START_ANIMATION = _bool("START_ANIMATION", True)
         self.START_ANIMATED = self.START_IMG.split("?")[0].lower().endswith((".mp4", ".gif"))

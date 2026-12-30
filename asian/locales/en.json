@@ -250,7 +250,7 @@
     "help_21": "AFK",
     "help_afk": "<b>AFK</b>\n<blockquote>/afk <code>reason</code>\nor just type <code>off reason</code>\nSend any message to come back.</blockquote>",
     "help_22": "Fun",
-    "help_fun": "<b>Fun</b>\n<blockquote>/waifu · /couple\n/hug /kiss /cuddle /pat /handhold\n/highfive /poke /slap /kill /bite /bonk\n/smile /blush /cry /happy /wink\n/dance /wave /smug /cringe</blockquote>",
+    "help_fun": "<b>Fun</b>\n<blockquote>/waifu · /couple\n/hug /kiss /cuddle /pat /handhold\n/highfive /poke /slap /bite /bonk\n/smile /blush /cry /happy /wink\n/dance /wave /smug /cringe</blockquote>",
     "developer": "♚ Developer",
     "tab_music": "♫ Music",
     "tab_manage": "⚙ Manage",
@@ -264,5 +264,16 @@
     "help_tab_group": "<b>🛡 Group</b>",
     "help_tab_owner": "<b>♚ Owner</b>",
     "help_23": "✎ UI text",
-    "help_uitext": "✎ <b>Owner: UI text and more commands</b>\n<blockquote>/setuitext <code>name text</code> · Change any text or button\n/setuitext <code>name</code> · Reply to a message (table, rich)\n/setuitext <code>name /default</code> · Restore\n/setuitext <code>list</code> · Every name with its text</blockquote>\n<blockquote>/backup · Back up the bot's data\n/setcookies · Set YouTube cookies\n/authlist · Authorized users\n/playforce · /vplayforce · Force play</blockquote>"
+    "help_uitext": "✎ <b>Owner: UI text and more commands</b>\n<blockquote>/setuitext <code>name text</code> · Change any text or button\n/setuitext <code>name</code> · Reply to a message (table, rich)\n/setuitext <code>name /default</code> · Restore\n/setuitext <code>list</code> · Every name with its text</blockquote>\n<blockquote>/backup · Back up the bot's data\n/setcookies · Set YouTube cookies\n/authlist · Authorized users\n/playforce · /vplayforce · Force play</blockquote>",
+    "help_24": "Games",
+    "help_games": "🎮 <b>Games</b>\n<blockquote>/games · Game menu\n/economy · Coin commands\n/daily /bal /kill /rob /protect /revive\n/card /hack /roulette\n/endgame · Stop a game (host or admin)</blockquote>",
+    "game_home": "🎮 <b>Games</b>\nSaare games bot coins se khelte hain. Pehle coins kamao, phir jeeto!\n<blockquote>🏆 /leaders · top players\n📊 /rank · apni rank</blockquote>\nNeeche game chuno 👇",
+    "game_card": "🃏 <b>Card game</b>\n<blockquote>/card <code>amount players</code> · naya game\n/bet <code>amount</code> · join\n/flip <code>a|b|c|d</code> · chaal (group ya DM)\n4 round. Sabse bada card jeetta hai, sabse zyada points wale ko pot.</blockquote>",
+    "game_hack": "🛸 <b>Hack</b>\n<blockquote>/hack <code>amount length</code> · length 3 se 6\n/register <code>amount</code> · join (host bhi)\n/guess <code>12345</code>\n/end_hack · host\nHacks = sahi jagah · Glitches = galat jagah</blockquote>",
+    "game_roulette": "🎯 <b>Roulette</b>\n<blockquote>/roulette <code>amount players|all</code>\n/join <code>amount</code>\n/bid <code>number</code> · bot ke DM mein\nHar round sabse chhoti bid wala bahar. Aakhri bacha pot le jata hai.</blockquote>",
+    "game_economy": "💰 <b>Economy</b>\n<blockquote expandable>/daily · ${0} (Premium ${1})\n/bal · /pfp · /rank\n/kill · reply karke\n/rob <code>amount</code> · max ${2} (Premium ${3})\n/protect <code>1d</code> · /revive\n/give <code>amount</code> · /wallet\n/toprich · /topkill · /claim\n/open · /close (admin)\n👑 /check · /setemoji</blockquote>",
+    "btn_card": "🃏 Card",
+    "btn_hack": "💻 Hack",
+    "btn_roulette": "🎯 Roulette",
+    "btn_economy": "💰 Economy"
 }

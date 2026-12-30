@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 
 import re
@@ -18,6 +18,7 @@ SYMBOLS = {
     "language": "⊕", "back": "‹", "close": "✕", "cancel": "✕", "play_now": "▷",
     "more_settings": "≡", "play_mode": "◈", "cmd_delete": "⌫", "paused": "‖", "playing": "▷",
     "replayed": "↻", "skipped": "»", "stopped": "▢",
+    "btn_card": "🃏", "btn_hack": "💻", "btn_roulette": "🎯", "btn_economy": "💰",
     "add_playlist": "✚", "edit_queue": "✎", "chat_manager": "❖",
 }
 # (callback, title key, symbol) - har section ka apna alag menu
@@ -25,7 +26,7 @@ HELP_PARTS = {
     "tab_music": [
         ("play", "help_5", "▷"), ("queue", "help_6", "≣"), ("new", "help_12", "❉"),
         ("extra", "help_9", "✦"), ("channel", "help_11", "◎"), ("utility", "help_14", "⌘"),
-        ("lang", "help_3", "⊕"), ("ping", "help_4", "◉"),
+        ("lang", "help_3", "⊕"), ("ping", "help_4", "◉"), ("games", "help_24", "♠"),
     ],
     "tab_manage": [
         ("admins", "help_0", "♛"), ("auth", "help_1", "✔"), ("manager", "help_13", "❖"),
@@ -102,38 +103,28 @@ class Inline:
         self, _lang: dict, back: str = None, sudo: bool = False, page: int = None, owner: bool = False,
         private: bool = False,
     ) -> types.InlineKeyboardMarkup:
-        """page=None: sections ki list. page=N: sirf us section ke buttons. back=topic: help text ke neeche."""
+        """Saari categories ek saath. back=topic: help text ke neeche."""
         # sudo button sirf sudo ko, owner button sirf owner ko
         hidden = {name for name, ok in (("sudo", sudo), ("owner", owner), ("uitext", owner)) if not ok}
         parts = list(HELP_PARTS.values())
         close = self.btn(label(_lang, "close"), "DANGER", callback_data="help close")
         if back:
-            current = next((n for n, items in enumerate(parts) if any(i[0] == back for i in items)), 0)
             return self.ikm([[
-                self.btn(label(_lang, "back"), "PRIMARY", callback_data=f"help page {current}"), close,
+                self.btn(label(_lang, "back"), "PRIMARY", callback_data="help back"), close,
             ]])
 
-        if page is None:
-            # jis section mein user ke liye kuch nahi, wo dikhta hi nahi
-            sections = [
-                self.btn(_lang[title], "PRIMARY", callback_data=f"help page {n}")
-                for n, (title, items) in enumerate(HELP_PARTS.items())
-                if any(i[0] not in hidden for i in items)
-            ]
-            rows = [sections[i : i + 2] for i in range(0, len(sections), 2)]
-            last = [close]
-            if private:
-                last.insert(0, self.btn(label(_lang, "back"), callback_data="help home"))
-            return self.ikm(rows + [last])
-
+        # har category ka apna alag button, seedha help menu mein
         buttons = [
             self.btn(label(_lang, key, symbol), "SUCCESS" if cb == "new" else None, callback_data=f"help {cb}")
-            for cb, key, symbol in parts[page % len(parts)]
+            for items in parts
+            for cb, key, symbol in items
             if cb not in hidden
         ]
-        rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
-        rows.append([self.btn(label(_lang, "back"), "PRIMARY", callback_data="help back"), close])
-        return self.ikm(rows)
+        rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
+        last = [close]
+        if private:
+            last.insert(0, self.btn(label(_lang, "back"), "PRIMARY", callback_data="help home"))
+        return self.ikm(rows + [last])
 
     def lang_markup(self, _lang: str) -> types.InlineKeyboardMarkup:
         langs = lang.get_languages()

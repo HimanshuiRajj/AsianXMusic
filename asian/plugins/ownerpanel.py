@@ -7,7 +7,7 @@ import re
 from pyrogram import filters, types
 
 from asian import app, config, db, lang
-from asian.core import logbook, richtext, ui
+from asian.core import economy, logbook, richtext, ui
 from asian.core.style import FONTS
 
 from asian.helpers import buttons
@@ -15,7 +15,7 @@ from asian.helpers._inline import SYMBOLS
 
 B = buttons.btn
 FONT_CHOICES = [*FONTS, "normal"]
-SWITCHES = {"ui_colors": "Button colours", "ui_anim": "Start animation", "ui_thumb": "Thumbnails"}
+SWITCHES = {"ui_colors": "Button colours", "ui_anim": "Start animation", "ui_thumb": "Thumbnails", "ui_card": "Table card design"}
 PER_PAGE = 8
 
 
@@ -27,6 +27,8 @@ MEDIA = {
     "ui_media": "Start video / GIF / photo", "ui_start_group_img": "Group start photo", "ui_help_img": "Help photo",
     "ui_ping_img": "Ping photo", "ui_stats_img": "Stats photo", "ui_mood_img": "Mood photo",
     "ui_playlist_img": "Playlist photo", "ui_default_thumb": "Default thumbnail",
+    "ui_games_img": "Games menu photo", "ui_economy_img": "Economy photo", "ui_hack_img": "Hack photo",
+    "ui_card_img": "Card game photo", "ui_roulette_img": "Roulette photo",
 }
 VALUES = {
     "ui_name": "Bot name", "ui_loading": "Loading emojis (space se alag)", "ui_theme": "Thumbnail colour (#ff4d9d)",
@@ -67,10 +69,15 @@ def _ui_panel(page: str = "home", number: int = 0):
         source, code = (MEDIA, "m") if page == "media" else (VALUES, "v")
         rows = _rows([B(title, callback_data=f"ui {code} {key}") for key, title in source.items()])
         text = "Kya badalna hai?"
+    elif page == "rules":
+        rows = _rows([B(f"{title}: {economy.rule_text(k)}", callback_data=f"ui r {k}")
+                      for k, title in economy.TUNABLE.items()], 1)
+        text = "🎮 <b>Game settings</b>\nDo number ho to: normal premium.\nChaar ho to: normal-min max, premium-min max."
     else:
         rows = [
             [B("✎ Texts", callback_data="ui texts 0"), B("▣ Photos / video", callback_data="ui media")],
-            [B("⚙ Name, links, emojis", callback_data="ui values")],
+            [B("⚙ Name, links, emojis", callback_data="ui values"),
+             B("🎮 Game settings", callback_data="ui rules")],
             [B(f"Main colour: {COLORS.get(config.COLOR_MAIN, '?')}", "SUCCESS", callback_data="ui ui_color_main"),
              B(f"Other colour: {COLORS.get(config.COLOR_OTHER, '?')}", callback_data="ui ui_color_other")],
             [B(f"✦ Font: {config.FONT_STYLE}", callback_data="ui ui_font")],
@@ -93,6 +100,7 @@ async def _ui(_, m: types.Message):
         for key in ui.FIELDS:
             await db.set_setting(0, key, None)
         await db.set_setting(0, "ui_texts", {})
+        await db.set_setting(0, "game_rules", {})
         await ui.load()
     text, markup = _ui_panel()
     await m.reply_text(text, reply_markup=markup)
@@ -109,7 +117,7 @@ async def _ask(query, kind: str, key: str, note: str):
 async def _ui_cb(_, query: types.CallbackQuery):
     data = query.data.split()
     action = data[1]
-    if action in ("texts", "t") and not _is_owner(query.from_user):
+    if action in ("texts", "t", "rules", "r") and not _is_owner(query.from_user):
         return await query.answer("Owner only.", show_alert=True)
     await query.answer()
     if action == "close":
@@ -123,6 +131,10 @@ async def _ui_cb(_, query: types.CallbackQuery):
         return await _ask(query, "media", data[2], f"<b>{MEDIA[data[2]]}</b>: naya file bhejo.")
     if action == "v":
         return await _ask(query, "value", data[2], f"<b>{VALUES[data[2]]}</b>: nayi value bhejo.")
+    if action == "r" and data[2] in economy.TUNABLE:
+        key = data[2]
+        return await _ask(query, "rule", key, f"<b>{economy.TUNABLE[key]}</b> abhi: <code>{economy.rule_text(key)}</code>\n"
+                          "Naye number bhejo.")
     if action in ("ui_color_main", "ui_color_other"):
         order = list(COLORS)
         now = getattr(config, ui.FIELDS[action])
@@ -132,7 +144,7 @@ async def _ui_cb(_, query: types.CallbackQuery):
         await ui.set_value(action, FONT_CHOICES[(FONT_CHOICES.index(current) + 1) % len(FONT_CHOICES)])
     elif action in SWITCHES:
         await ui.set_value(action, not getattr(config, ui.FIELDS[action]))
-    page = action if action in ("texts", "media", "values") else "home"
+    page = action if action in ("texts", "media", "values", "rules") else "home"
     text, markup = _ui_panel(page, int(data[2]) if len(data) > 2 else 0)
     await query.edit_message_text(text, reply_markup=markup)
 
@@ -201,7 +213,7 @@ def check_text(key: str, value: str) -> str | None:
         return "Curly brackets { } galat hain."
     visible = html.unescape(re.sub(r"<[^>]+>", "", value))
     rich = richtext.is_rich(value)
-    caption = key.startswith("start_") or key.startswith("help_") and not config.RICH_UI
+    caption = key.startswith(("start_", "game_")) or key.startswith("help_") and not config.CARD_UI
     limit = 30000 if rich else 1024 if caption else 3500
     if _is_button(key):
         limit = 40
@@ -231,6 +243,19 @@ async def _apply(m, kind: str, key: str) -> str | None:
                 return error
             texts[key] = value
         await db.set_setting(0, "ui_texts", texts)
+        await ui.load()
+    elif kind == "rule":
+        if not _is_owner(m.from_user):
+            return "Game settings sirf owner badal sakta hai."
+        saved = dict(await db.get_setting(0, "game_rules") or {})
+        if reset:
+            saved.pop(key, None)
+        else:
+            try:
+                saved[key] = economy.parse_rule(key, m.text or "")
+            except economy.GameError as ex:
+                return str(ex)
+        await db.set_setting(0, "game_rules", saved)
         await ui.load()
     elif kind == "media":
         found = next((k for k in ("photo", "video", "animation") if getattr(m, k)), None)

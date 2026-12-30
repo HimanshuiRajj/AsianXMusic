@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 
 import re
@@ -222,7 +222,7 @@ async def _help(_, query: types.CallbackQuery):
         # saare naam rich mode mein hi fit hote hain; warna /setuitext list
         text = richtext.MARK + (card(text) or text) + _text_names()
     # bold/italic font mein text photo caption ki 1024 limit se bada ho jata hai
-    if not config.RICH_UI and f"help_{data[1]}" not in lang.custom and len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
+    if not config.CARD_UI and f"help_{data[1]}" not in lang.custom and len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
         code = await db.get_lang(query.message.chat.id)
         text = lang.plain.get(code, lang.plain_en)[f"help_{data[1]}"]
     await query.answer()
