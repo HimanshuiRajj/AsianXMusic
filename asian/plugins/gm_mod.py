@@ -65,18 +65,18 @@ async def _moderate(_, m: types.Message):
         return
     user, rest = await target(m)
     if not user:
-        return await m.reply_text("Reply karo, ya @username / ID do.")
+        return await m.reply_text("Reply to a user, or give a @username / ID.")
     chat = m.chat
     found = await member(chat.id, user.id)
     if not action.startswith("un") and (user.id == app.id or user.id in app.sudoers or (found and found.status in ADMIN)):
-        return await m.reply_text("Admin par ye action nahi ho sakta.")
+        return await m.reply_text("This action cannot be used on an admin.")
 
     until = None
     if action in ("tban", "tmute"):
         first, _, rest = rest.partition(" ")
         span = duration(first)
         if not span:
-            return await m.reply_text("Time do: <code>30m, 6h, 3d, 2w, 1h30m</code>")
+            return await m.reply_text("Give a time: <code>30m, 6h, 3d, 2w, 1h30m</code>")
         until, action = datetime.now(timezone.utc) + span, action[1:]
 
     try:
@@ -91,13 +91,13 @@ async def _moderate(_, m: types.Message):
         elif action == "unwarn":
             warns = await db.get_setting(chat.id, f"warns_{user.id}") or []
             await db.set_setting(chat.id, f"warns_{user.id}", warns[:-1])
-            done = f"ka ek warn hata ({max(len(warns) - 1, 0)}/{WARN_LIMIT})"
+            done = f"has one warning removed ({max(len(warns) - 1, 0)}/{WARN_LIMIT})"
         elif action == "warn":
             done = await add_warn(chat, user, rest[:200])
         else:
             done = await punish(chat, user, action, until)
     except Exception as ex:
-        return await m.reply_text(f"Nahi ho paya: <code>{type(ex).__name__}</code>")
+        return await m.reply_text(f"Failed: <code>{type(ex).__name__}</code>")
 
     text = f"{user.mention} {done} by {m.from_user.mention}."
     if rest:
@@ -148,13 +148,13 @@ async def _promote(_, m):
         return
     user, title = await target(m)
     if not user:
-        return await m.reply_text("Reply karo, ya @username / ID do.")
+        return await m.reply_text("Reply to a user, or give a @username / ID.")
     bot = (await member(m.chat.id, app.id)).privileges
     by = await member(m.chat.id, m.from_user.id)
     mine = {k for k in RIGHTS if getattr(bot, k, False)
             and (by.status == enums.ChatMemberStatus.OWNER or getattr(by.privileges, k, False))}
     state = {"by": m.from_user.id, "user": user, "title": title[:16], "on": set(), "mine": mine}
-    sent = await m.reply_text(f"{user.mention} ko kaunsi powers deni hain?", reply_markup=_panel(state))
+    sent = await m.reply_text(f"{user.mention} : which powers should they get?", reply_markup=_panel(state))
     _panels[(m.chat.id, sent.id)] = state
 
 
@@ -163,13 +163,13 @@ async def _promote_cb(_, query):
     chat = query.message.chat
     state = _panels.get((chat.id, query.message.id))
     if not state:
-        return await query.answer("Panel expire ho gaya.", show_alert=True)
+        return await query.answer("This panel has expired.", show_alert=True)
     if query.from_user.id != state["by"]:
-        return await query.answer("Ye button aapke liye nahi.", show_alert=True)
+        return await query.answer("This button is not for you.", show_alert=True)
     key = query.data.split()[1]
     if key in RIGHTS:
         if key not in state["mine"]:
-            return await query.answer("Ye power hum mein se kisi ke paas nahi.", show_alert=True)
+            return await query.answer("Neither of us has this power.", show_alert=True)
         state["on"] ^= {key}
         await query.answer()
         return await query.edit_message_reply_markup(reply_markup=_panel(state))
@@ -183,7 +183,7 @@ async def _promote_cb(_, query):
         if state["title"]:
             await app.set_administrator_title(chat.id, user.id, state["title"])
     except Exception as ex:
-        return await query.edit_message_text(f"Nahi ho paya: <code>{type(ex).__name__}</code>")
+        return await query.edit_message_text(f"Failed: <code>{type(ex).__name__}</code>")
     db.admin_list.pop(chat.id, None)
     text = f"✨ {user.mention} promoted by {query.from_user.mention}."
     await query.edit_message_text(text)
@@ -196,8 +196,8 @@ async def _demote(_, m):
         return
     user, _rest = await target(m)
     if not user:
-        return await m.reply_text("Reply karo, ya @username / ID do.")
-    await m.reply_text(f"{user.mention} ko demote karein?", reply_markup=types.InlineKeyboardMarkup([[
+        return await m.reply_text("Reply to a user, or give a @username / ID.")
+    await m.reply_text(f"{user.mention} : demote this user?", reply_markup=types.InlineKeyboardMarkup([[
         buttons.btn("✔ Demote", "SUCCESS", callback_data=f"dm {user.id} {m.from_user.id}"),
         buttons.btn("✕ Cancel", callback_data=f"dm 0 {m.from_user.id}"),
     ]]))
@@ -207,17 +207,17 @@ async def _demote(_, m):
 async def _demote_cb(_, query):
     _c, user_id, by = query.data.split()
     if query.from_user.id != int(by):
-        return await query.answer("Ye button aapke liye nahi.", show_alert=True)
+        return await query.answer("This button is not for you.", show_alert=True)
     chat = query.message.chat
     if user_id == "0":
         return await query.message.delete()
     if not await has_right(chat.id, query.from_user.id, "can_promote_members"):
-        return await query.answer("Aapko promote members right chahiye.", show_alert=True)
+        return await query.answer("You need the promote members permission.", show_alert=True)
     try:
         await app.promote_chat_member(chat.id, int(user_id),
                                       privileges=types.ChatAdministratorRights(can_manage_chat=False))
     except Exception as ex:
-        return await query.edit_message_text(f"Nahi ho paya: <code>{type(ex).__name__}</code>")
+        return await query.edit_message_text(f"Failed: <code>{type(ex).__name__}</code>")
     db.admin_list.pop(chat.id, None)
     text = f"<code>{user_id}</code> demoted by {query.from_user.mention}."
     await query.edit_message_text(text)
@@ -238,7 +238,7 @@ async def _title(_, m):
         else:
             await app.set_chat_member_tag(m.chat.id, user.id, title)
     except Exception as ex:
-        return await m.reply_text(f"Nahi ho paya: <code>{type(ex).__name__}</code>")
+        return await m.reply_text(f"Failed: <code>{type(ex).__name__}</code>")
     await m.reply_text("Done ✅")
 
 
@@ -251,13 +251,13 @@ async def _pin(_, m):
     name, reply = m.command[0].lower(), m.reply_to_message
     if name == "pin":
         if not reply:
-            return await m.reply_text("Message par reply karo.")
+            return await m.reply_text("Reply to a message.")
         await reply.pin(disable_notification=True)
     elif name == "unpinall":
         await app.unpin_all_chat_messages(m.chat.id)
     else:
         if not reply:
-            return await m.reply_text("Message par reply karo.")
+            return await m.reply_text("Reply to a message.")
         await app.unpin_chat_message(m.chat.id, reply.id)
     await log(m.chat, f"{name} by {m.from_user.mention}")
     await m.reply_text("Done ✅")
@@ -269,7 +269,7 @@ async def _purge(_, m):
         return
     reply, name = m.reply_to_message, m.command[0].lower()
     if not reply:
-        return await m.reply_text("Message par reply karo.")
+        return await m.reply_text("Reply to a message.")
     if name == "del":
         return await delete(reply, m)
     ids = list(range(reply.id, m.id + 1))[-1000:]
@@ -295,13 +295,13 @@ async def _bots(_, m):
 
 @app.on_message(filters.command("setlog", prefixes=PREFIX) & filters.channel)
 async def _setlog_channel(_, m):
-    await m.reply_text(f"Ab apne group mein bhejo:\n<code>/setlog {m.chat.id}</code>")
+    await m.reply_text(f"Now send this in your group:\n<code>/setlog {m.chat.id}</code>")
 
 
 @app.on_message(cmd("setlog", "unsetlog", "logchannel"))
 async def _setlog(_, m):
     if not m.from_user or not await is_owner(m.chat.id, m.from_user.id):
-        return await m.reply_text("Sirf group owner.")
+        return await m.reply_text("Group owner only.")
     name = m.command[0].lower()
     if name == "logchannel":
         return await m.reply_text(f"Log channel: <code>{await db.get_setting(m.chat.id, 'log_channel') or 'none'}</code>")
@@ -313,6 +313,6 @@ async def _setlog(_, m):
             if (await member(channel, m.from_user.id)).status not in ADMIN:
                 raise ValueError
         except Exception:
-            return await m.reply_text("Mujhe channel mein admin banao, wahan /setlog bhejo, phir diya hua command yahan bhejo.")
+            return await m.reply_text("Make me an admin in the channel, send /setlog there, then send the command it gives you here.")
     await db.set_setting(m.chat.id, "log_channel", channel)
     await m.reply_text("Done ✅")

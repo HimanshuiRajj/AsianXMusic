@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 
 import asyncio
@@ -123,7 +123,7 @@ def checkUB(play):
             left = wait - (now - _last_play.get((m.chat.id, uid), -wait))
             if left > 0 and uid not in app.sudoers and uid not in await db.get_admins(m.chat.id) \
                     and not await db.is_auth(m.chat.id, uid):
-                return await m.reply_text(f"⏳ {int(left) + 1}s baad dobara play karo.")
+                return await m.reply_text(f"⏳ {int(left) + 1}s before playing again.")
             _last_play[(m.chat.id, uid)] = now
 
         if not await ensure_assistant(m, chat_id):

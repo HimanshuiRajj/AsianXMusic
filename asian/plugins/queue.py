@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 
 from pyrogram import errors, filters, types
@@ -125,13 +125,13 @@ async def _queue_edit(_, query: types.CallbackQuery):
         pos, track_id = int(data[4]), data[5]
         # purana keyboard: us jagah ab koi aur gaana ho sakta hai
         if not 0 < pos < len(items) or items[pos].id != track_id:
-            note = "Queue badal gayi, dobara dekho."
+            note = "The queue changed, please check again."
         elif action == "rm":
             vc.cleanup(queue.remove_at(chat_id, pos))
-            note = "Hata diya."
+            note = "Removed."
         elif pos > 1:
             queue.move(chat_id, pos, pos - 1)
-            note = "Upar kar diya."
+            note = "Moved to the top."
         items = queue.get_queue(chat_id)
     await query.answer(note)
     try:

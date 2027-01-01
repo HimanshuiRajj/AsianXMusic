@@ -1,7 +1,7 @@
 # AsianXMusic
 
 Telegram group/channel video chat music bot.
-Based on [AnonXMusic](https://github.com/AnonymousX1025/AnonXMusic) (MIT, see LICENSE).
+MIT license, see LICENSE.
 
 ## Pehle ye taiyar karo
 | Variable | Kahan se |

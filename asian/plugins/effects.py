@@ -16,7 +16,7 @@ async def _restart_here(m: types.Message) -> None:
     if not media or media.video or media.live or not await db.get_call(m.target):
         return
     position = max(int(media.time), 1)
-    sent = await m.reply_text("Lag raha hai...")
+    sent = await m.reply_text("Applying...")
     paused = not await db.playing(m.target)
     if await vc.play_media(m.target, sent, media, position):
         media.time = position
@@ -36,7 +36,7 @@ async def _speed(_, m: types.Message):
         value = None
     if value is None or not SPEEDS[0] <= value <= SPEEDS[1]:
         now = await db.get_setting(db.out(m.target), "speed", 1.0)
-        return await m.reply_text(f"Speed abhi <b>{now}x</b>\n<code>/speed 0.5</code> se <code>2</code> tak (sirf audio).")
+        return await m.reply_text(f"Current speed: <b>{now}x</b>\n<code>/speed 0.5</code> to <code>2</code> (audio only).")
     await db.set_setting(db.out(m.target), "speed", value)
     await m.reply_text(f"Speed: <b>{value}x</b>")
     await _restart_here(m)
@@ -50,7 +50,7 @@ async def _eq(_, m: types.Message):
     name = m.command[1].lower() if len(m.command) > 1 else ""
     if name not in PRESETS:
         now = await db.get_setting(db.out(m.target), "eq", "off")
-        return await m.reply_text(f"EQ abhi <b>{now}</b>\n<code>/eq {' | '.join(PRESETS)}</code> (sirf audio)")
+        return await m.reply_text(f"Current EQ: <b>{now}</b>\n<code>/eq {' | '.join(PRESETS)}</code> (audio only)")
     await db.set_setting(db.out(m.target), "eq", name)
     await m.reply_text(f"EQ: <b>{name}</b>")
     await _restart_here(m)

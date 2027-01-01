@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 
 from ._admins import admin_check, can_manage_vc, is_admin, reload_admins

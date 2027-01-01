@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 
 import random

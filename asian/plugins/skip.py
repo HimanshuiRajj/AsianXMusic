@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 
 from pyrogram import filters, types
@@ -82,12 +82,12 @@ async def _start_vote(_, m: types.Message):
     try:
         result, have, need = await _count(m.target, m.from_user.id)
     except Exception:
-        return await m.reply_text("Video chat ke members nahi padh paya, admin se /skip karwao.")
+        return await m.reply_text("Could not read video chat members. Ask an admin to /skip.")
     if result == "not_listening":
-        return await m.reply_text("Vote dene ke liye video chat join karo.")
+        return await m.reply_text("Join the video chat to vote.")
     if result == "skipped":
         return await m.reply_text(m.lang["play_skipped"].format(m.from_user.mention))
-    await m.reply_text("Skip karein? Video chat wale vote karo.", reply_markup=_vote_button(m.target, have, need))
+    await m.reply_text("Skip this song? Video chat members, vote.", reply_markup=_vote_button(m.target, have, need))
 
 
 @app.on_callback_query(filters.regex(r"^vs -?\d+$") & ~app.bl_users)
@@ -99,16 +99,16 @@ async def _vote_cb(_, query: types.CallbackQuery):
         return await query.answer(query.lang["not_yours"], show_alert=True)
     state = _votes.get(chat_id)
     if not state or state[0] is not queue.get_current(chat_id) or not await db.get_call(chat_id):
-        return await query.answer("Ye vote khatam ho gaya.", show_alert=True)
+        return await query.answer("This vote has ended.", show_alert=True)
     try:
         result, have, need = await _count(chat_id, query.from_user.id)
     except Exception:
-        return await query.answer("Members nahi padh paya.", show_alert=True)
+        return await query.answer("Could not read members.", show_alert=True)
     if result == "not_listening":
-        return await query.answer("Pehle video chat join karo.", show_alert=True)
+        return await query.answer("Join the video chat first.", show_alert=True)
     if result == "voted":
-        return await query.answer("Aap vote de chuke ho.")
-    await query.answer("Vote gin liya.")
+        return await query.answer("You have already voted.")
+    await query.answer("Vote counted.")
     if result == "skipped":
-        return await query.edit_message_text(f"⏭ Vote se skip hua ({have}/{need}).")
+        return await query.edit_message_text(f"⏭ Skipped by vote ({have}/{need}).")
     await query.edit_message_reply_markup(reply_markup=_vote_button(chat_id, have, need))

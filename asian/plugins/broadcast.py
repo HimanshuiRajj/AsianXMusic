@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 """
 /broadcast [-nochat|-nobot] [-user] [-assistant] [-forward] [-pin|-pinloud] [text]
@@ -91,13 +91,13 @@ def _panel(doc: dict) -> tuple[str, types.InlineKeyboardMarkup]:
             when = datetime.fromtimestamp(doc["run_at"], IST).strftime("%d %b %H:%M IST")
             head = f"⏰ <b>Scheduled: {when}</b>\n{head}"
         if doc["assistant"]:
-            head += "\nAssistant accounts se bhi jayega (sirf text, button nahi)."
+            head += "\nAssistant accounts will send it too (text only, no buttons)."
     else:
         rows.append([B("🗑 Delete everywhere", "DANGER", callback_data=f"bc askdel {bid}")])
         rows.append([B("✕ Close", callback_data="bc close")])
         head = f"<b>Broadcast</b> <code>{bid}</code> · {len(doc['targets'])} messages"
     if doc["kind"] == "forward":
-        head += "\nForward kiya hua message edit nahi hota, sirf delete."
+        head += "\nForwarded messages can only be deleted, not edited."
     return head, types.InlineKeyboardMarkup(rows)
 
 
@@ -159,16 +159,19 @@ async def _deliver(doc: dict, panel: types.Message, strings: dict) -> None:
 
     if doc["assistant"] and doc["body"]:
         for client in userbot.clients:
-            async for dialog in client.get_dialogs():
-                if dialog.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
-                    continue
-                ok, out = await _attempt(
-                    dialog.chat.id, lambda: client.send_message(dialog.chat.id, doc["body"]), failed
-                )
-                if ok and out:
-                    counts["assistant"] += 1
-                    doc["targets"].append([dialog.chat.id, out.id, client.id])
-                await asyncio.sleep(3)
+            try:
+                async for dialog in client.get_dialogs():
+                    if dialog.chat.type not in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP):
+                        continue
+                    ok, out = await _attempt(
+                        dialog.chat.id, lambda: client.send_message(dialog.chat.id, doc["body"]), failed
+                    )
+                    if ok and out:
+                        counts["assistant"] += 1
+                        doc["targets"].append([dialog.chat.id, out.id, client.id])
+                    await asyncio.sleep(3)
+            except Exception as ex:  # ek assistant atke to baaki aur report na ruke
+                failed.append(f"assistant {client.id} - {type(ex).__name__}")
 
     await db.save_broadcast(doc)
     result = strings["gcast_end"].format(counts["groups"], counts["users"])
@@ -230,10 +233,18 @@ async def _update_preview(doc: dict) -> None:
 @lang.language()
 async def _broadcast(_, message: types.Message):
     flags = {w for w in message.command[1:] if w in FLAGS}
-    raw = message.text.html if message.text else ""
+    content = message.text or message.caption
+    raw = content.html if content else ""
     raw = re.sub(r"/(?:broadcast|gcast)(?:@\w+)?", "", raw, count=1, flags=re.I)
-    text = " ".join(w for w in raw.split(" ") if w.strip() not in FLAGS).strip()
+    # flag ke baad nayi line ho to bhi hatao
+    for flag in FLAGS:
+        raw = re.sub(rf"(?<!\S){flag}(?!\S)[ \t]*", "", raw)
+    text = raw.strip()
     msg = message.reply_to_message
+    # photo / video ke caption mein /broadcast likha ho to wahi message bhejo
+    own_media = not msg and any(getattr(message, k, None) for k in CAPTIONED)
+    if own_media:
+        msg = message
     if not msg and not text:
         return await message.reply_text(message.lang["gcast_usage"])
 
@@ -253,6 +264,8 @@ async def _broadcast(_, message: types.Message):
         doc["source"] = [msg.chat.id, msg.id]
         if "-forward" in flags:
             doc["kind"], doc["text"] = "forward", None
+        elif own_media:
+            doc["kind"] = "caption"  # text = caption bina command ke
         elif msg.text:
             doc["text"] = msg.text.html
         else:
@@ -262,7 +275,7 @@ async def _broadcast(_, message: types.Message):
         keyboard = getattr(msg.reply_markup, "inline_keyboard", None) or []
         doc["buttons"] = [row for row in ([[b.text, b.url] for b in r if b.url] for r in keyboard) if row]
     # assistant sirf text bhejta hai
-    if msg and not text:
+    if msg and not own_media:
         doc["body"] = (msg.text or msg.caption).html if (msg.text or msg.caption) else ""
     else:
         doc["body"] = text
@@ -270,7 +283,7 @@ async def _broadcast(_, message: types.Message):
     try:
         preview = await _send_one(doc, message.chat.id)
     except Exception as ex:
-        return await message.reply_text(f"Preview nahi bana: <code>{type(ex).__name__}</code>")
+        return await message.reply_text(f"Preview failed: <code>{type(ex).__name__}</code>")
     doc["preview"] = [message.chat.id, preview.id]
     await db.save_broadcast(doc)
     head, markup = _panel(doc)
@@ -281,7 +294,7 @@ async def _broadcast(_, message: types.Message):
 async def _list(_, message: types.Message):
     docs = await db.recent_broadcasts(8)
     if not docs:
-        return await message.reply_text("Abhi tak koi broadcast nahi.")
+        return await message.reply_text("No broadcasts yet.")
     rows = []
     for doc in docs:
         title = re.sub(r"<[^>]+>", "", doc.get("body") or "") or "media"
@@ -301,9 +314,9 @@ async def _panel_cb(_, query: types.CallbackQuery):
 
     doc = await db.get_broadcast(data[2])
     if not doc or doc["status"] == "cancelled":
-        return await query.answer("Ye broadcast ab nahi hai.", show_alert=True)
+        return await query.answer("This broadcast no longer exists.", show_alert=True)
     if action in ("send", "cancel", "when") and doc["status"] == "sent":
-        return await query.answer("Ye pehle hi bhej diya gaya hai.", show_alert=True)
+        return await query.answer("This has already been sent.", show_alert=True)
 
     if action == "open":
         await query.answer()
@@ -315,13 +328,13 @@ async def _panel_cb(_, query: types.CallbackQuery):
 
     if action in ("text", "buttons", "when"):
         await query.answer()
-        note = ("Kab bhejna hai? <code>30m</code>, <code>2h</code>, <code>1d</code> ya <code>21:30</code> (IST)."
+        note = ("When should it be sent? <code>30m</code>, <code>2h</code>, <code>1d</code> or <code>21:30</code> (IST)."
                 if action == "when" else
-                "Naya text bhejo (formatting waisi hi rahegi)." if action == "text" else
-                "Buttons bhejo, har line ek row:\n<code>Channel - https://t.me/xyz</code>\n"
+                "Send the new text (formatting is kept)." if action == "text" else
+                "Send the buttons, one row per line:\n<code>Channel - https://t.me/xyz</code>\n"
                 "<code>Site - https://a.com | Help - https://b.com</code>")
         prompt = await app.send_message(
-            query.message.chat.id, f"{note}\n\n<i>Is message par reply karo. /cancel se band.</i>",
+            query.message.chat.id, f"{note}\n\n<i>Reply to this message. Use /cancel to stop.</i>",
             reply_markup=types.ForceReply(selective=True),
         )
         _waiting[(query.message.chat.id, query.from_user.id)] = (prompt.id, doc["_id"], action)
@@ -330,7 +343,7 @@ async def _panel_cb(_, query: types.CallbackQuery):
     if action == "askdel":
         await query.answer()
         return await query.edit_message_reply_markup(reply_markup=types.InlineKeyboardMarkup([[
-            B("Haan, sab jagah se delete", "DANGER", callback_data=f"bc delete {doc['_id']}"),
+            B("Yes, delete everywhere", "DANGER", callback_data=f"bc delete {doc['_id']}"),
             B("‹ Back", callback_data=f"bc open {doc['_id']}"),
         ]]))
 
@@ -340,7 +353,7 @@ async def _panel_cb(_, query: types.CallbackQuery):
         if action == "cancel":
             doc["status"] = "cancelled"
             await db.save_broadcast(doc)
-            await query.answer("Cancel ho gaya.")
+            await query.answer("Cancelled.")
             return await query.message.delete()
         if action == "send":
             if doc["status"] not in ("draft", "scheduled"):
@@ -351,7 +364,7 @@ async def _panel_cb(_, query: types.CallbackQuery):
 
         if action not in ("delete", "nobuttons"):
             return await query.answer()
-        await query.answer("Ho raha hai...")
+        await query.answer("Working...")
         if action == "nobuttons":
             doc["buttons"] = []
         done, failed = 0, []
@@ -379,27 +392,27 @@ async def _input(_, m: types.Message):
     _prompt, bid, what = _waiting[key]
     if (m.text or "").strip().lower() == "/cancel":
         _waiting.pop(key)
-        await m.reply_text("Cancel ho gaya.")
+        await m.reply_text("Cancelled.")
         return m.stop_propagation()
 
     error = None
     doc = await db.get_broadcast(bid)
     if not doc or doc["status"] == "cancelled":
-        error = "Ye broadcast ab nahi hai."
+        error = "This broadcast no longer exists."
     elif broadcasting.locked():
-        error = "Abhi doosra broadcast chal raha hai, thodi der mein dobara reply karo."
+        error = "Another broadcast is running. Reply again in a little while."
     elif not m.text:
-        error = "Text bhejo."
+        error = "Send some text."
     elif what == "text":
         if limit := _too_long(doc, m.text.html):
-            error = f"Bahut lamba hai (max {limit})."
+            error = f"Too long (max {limit})."
     elif what == "when":
         if doc["status"] == "sent":
-            error = "Ye pehle hi bhej diya gaya hai."
+            error = "This has already been sent."
         elif not parse_when(m.text):
-            error = "Aise bhejo: <code>30m</code>, <code>2h</code>, <code>1d</code> ya <code>21:30</code>"
+            error = "Send it like this: <code>30m</code>, <code>2h</code>, <code>1d</code> or <code>21:30</code>"
     elif not parse_buttons(m.text):
-        error = "Format galat hai. Aise: <code>Naam - https://link</code>"
+        error = "Wrong format. Use: <code>Name - https://link</code>"
     if error:
         await m.reply_text(error)
         return m.stop_propagation()
@@ -422,11 +435,11 @@ async def _input(_, m: types.Message):
             await _update_preview(doc)
         except Exception as ex:
             # Telegram ne reject kiya (jaise kharab link): sab jagah mat lagao
-            await m.reply_text(f"Telegram ne mana kiya: <code>{type(ex).__name__}</code>")
+            await m.reply_text(f"Telegram rejected it: <code>{type(ex).__name__}</code>")
             return m.stop_propagation()
         done, failed = 0, []
         if doc["status"] == "sent":
-            status = await m.reply_text("Sab jagah update ho raha hai...")
+            status = await m.reply_text("Updating everywhere...")
             done, failed = await _apply_all(doc, what)
             await status.edit_text(f"Updated: {done}, failed: {len(failed)}")
         await db.save_broadcast(doc)
@@ -444,9 +457,9 @@ async def run_due() -> None:
             if not doc or doc["status"] != "scheduled":
                 continue
             try:
-                panel = await app.send_message(doc["preview"][0], "⏰ Scheduled broadcast shuru...")
+                panel = await app.send_message(doc["preview"][0], "⏰ Scheduled broadcast starting...")
             except Exception:
-                panel = await app.send_message(doc["by"], "⏰ Scheduled broadcast shuru...")
+                panel = await app.send_message(doc["by"], "⏰ Scheduled broadcast starting...")
             await _deliver(doc, panel, lang.languages["en"])
 
 

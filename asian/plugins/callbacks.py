@@ -1,6 +1,6 @@
-# Copyright (c) 2025 AnonymousX1025
+# Copyright (c) 2026 Asian Music
 # Licensed under the MIT License.
-# This file is part of AsianXMusic (based on AnonXMusic)
+# This file is part of AsianXMusic. See LICENSE.
 
 
 import re
@@ -11,7 +11,6 @@ from asian import vc, app, config, db, lang, queue, thumb, tg, yt
 from asian.core import richtext
 from asian.core.rich import card, keep_photo
 from asian.helpers import admin_check, buttons, can_manage_vc, utils
-from asian.helpers._inline import HELP_PARTS
 from asian.plugins.ownerpanel import POPUPS, _is_button
 
 
@@ -195,16 +194,12 @@ async def _help(_, query: types.CallbackQuery):
         if config.START_KIND in ("video", "animation") or config.START_ANIMATED or path.endswith(".mp4"):
             return await query.edit_message_text(text, reply_markup=markup)
         return await _show(query, config.START_IMG, text, markup)
+    # "help page N" ya topic ke peeche page number: "help ping 1"
+    page = int(data[2]) if len(data) > 2 and data[2].isdigit() else 0
     if data[1] in ("back", "page"):
-        page, text = None, query.lang["help_menu"]
-        if data[1] == "page" and len(data) > 2 and data[2].isdigit():
-            page = int(data[2]) % len(HELP_PARTS)
-            tab = list(HELP_PARTS)[page]
-            heading = f"help_{tab}"
-            text = query.lang[heading] if heading in lang.custom else f"<b>{query.lang[tab]}</b>"
         await query.answer()
         return await _show(
-            query, config.HELP_IMG, text,
+            query, config.HELP_IMG, query.lang["help_menu"],
             buttons.help_markup(query.lang, sudo=sudo, owner=owner, page=page, private=private),
         )
     elif data[1] == "close":
@@ -222,11 +217,11 @@ async def _help(_, query: types.CallbackQuery):
         # saare naam rich mode mein hi fit hote hain; warna /setuitext list
         text = richtext.MARK + (card(text) or text) + _text_names()
     # bold/italic font mein text photo caption ki 1024 limit se bada ho jata hai
-    if not config.RICH_UI and f"help_{data[1]}" not in lang.custom and len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
+    if not config.CARD_UI and f"help_{data[1]}" not in lang.custom and len(re.sub(r"<[^>]+>", "", text).encode("utf-16-le")) // 2 > 1024:
         code = await db.get_lang(query.message.chat.id)
         text = lang.plain.get(code, lang.plain_en)[f"help_{data[1]}"]
     await query.answer()
-    await _show(query, config.HELP_IMG, text, buttons.help_markup(query.lang, back=data[1], sudo=sudo))
+    await _show(query, config.HELP_IMG, text, buttons.help_markup(query.lang, back=data[1], page=page))
 
 
 @app.on_callback_query(filters.regex(r"^settings") & ~app.bl_users)

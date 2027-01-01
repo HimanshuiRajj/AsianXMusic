@@ -52,7 +52,7 @@ async def restore() -> None:
                 queue.queues[chat_id].append(item)
             first = items[0]
             position = int(first.time)
-            sent = await app.send_message(out, "♻️ Restart ke baad queue wapas chala raha hoon...")
+            sent = await app.send_message(out, "♻️ Restoring the queue after restart...")
             first.message_id = sent.id
             if not first.file_path:
                 first.file_path = await yt.fetch(first)

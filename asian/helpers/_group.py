@@ -49,14 +49,14 @@ async def has_right(chat_id, user_id, right) -> bool:
 async def need(m, right) -> bool:
     """User aur bot dono ke paas right hona chahiye."""
     if not m.from_user:
-        await m.reply_text("Anonymous admin mode band karke try karo.")
+        await m.reply_text("Turn off anonymous admin mode and try again.")
         return False
     name = right.replace("can_", "").replace("_", " ")
     if not await has_right(m.chat.id, m.from_user.id, right):
-        await m.reply_text(f"Aapko <b>{name}</b> right chahiye.")
+        await m.reply_text(f"You need the <b>{name}</b> permission.")
         return False
     if not await has_right(m.chat.id, app.id, right):
-        await m.reply_text(f"Mujhe <b>{name}</b> right do.")
+        await m.reply_text(f"I need the <b>{name}</b> permission.")
         return False
     return True
 

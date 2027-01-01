@@ -106,9 +106,9 @@ async def _welcome_ttl(_, m):
         return await m.reply_text("Done ✅")
     if value.isdecimal() and 10 <= int(value) <= 3600:
         await db.set_setting(m.chat.id, "welcome_ttl", int(value))
-        return await m.reply_text(f"Welcome/goodbye message {value}s baad delete honge ✅")
+        return await m.reply_text(f"Welcome/goodbye messages will be deleted after {value}s ✅")
     now = await db.get_setting(m.chat.id, "welcome_ttl", 0)
-    await m.reply_text(f"Abhi: <b>{f'{now}s' if now else 'off'}</b>\n<code>/welcomedelete 60</code> (10-3600) ya <code>off</code>")
+    await m.reply_text(f"Current: <b>{f'{now}s' if now else 'off'}</b>\n<code>/welcomedelete 60</code> (10-3600) or <code>off</code>")
 
 
 @app.on_message(cmd("setwelcome", "setgoodbye", "setleave", "resetwelcome", "resetgoodbye", "setrules"))
@@ -122,7 +122,7 @@ async def _save(_, m):
         return await m.reply_text("Done ✅")
     data = pack(m, command_html(m))
     if not data or len(data.get("text", "")) > 3000:
-        return await m.reply_text("Text likho ya message par reply karo (max 3000).")
+        return await m.reply_text("Write the text or reply to a message (max 3000).")
     if name == "setrules":
         await db.set_setting(m.chat.id, "rules", data)
     else:
@@ -135,7 +135,7 @@ async def _save(_, m):
 async def _rules(_, m):
     data = await db.get_setting(m.chat.id, "rules")
     if not data:
-        return await m.reply_text("Rules set nahi hain.")
+        return await m.reply_text("No rules are set.")
     await send(m.chat.id, data, reply_to=m.id)
 
 
@@ -164,7 +164,7 @@ async def _request(_, m):
 async def _joinreq(_, req):
     if not await db.get_setting(req.chat.id, "joinreq"):
         return
-    await app.send_message(req.chat.id, f"✦ {req.from_user.mention} join karna chahte hain.",
+    await app.send_message(req.chat.id, f"✦ {req.from_user.mention} wants to join.",
                            reply_markup=types.InlineKeyboardMarkup([[
                                buttons.btn("✔ Accept", "SUCCESS", callback_data=f"jr a {req.from_user.id}"),
                                buttons.btn("✕ Decline", callback_data=f"jr d {req.from_user.id}"),
@@ -175,13 +175,13 @@ async def _joinreq(_, req):
 async def _joinreq_cb(_, query):
     chat = query.message.chat
     if not await has_right(chat.id, query.from_user.id, "can_invite_users"):
-        return await query.answer("Permission nahi hai.", show_alert=True)
+        return await query.answer("You don't have permission.", show_alert=True)
     _c, action, user_id = query.data.split()
     act = app.approve_chat_join_request if action == "a" else app.decline_chat_join_request
     try:
         await act(chat.id, int(user_id))
     except Exception:
-        return await query.answer("Request ab nahi hai.", show_alert=True)
+        return await query.answer("This request no longer exists.", show_alert=True)
     text = f"<code>{user_id}</code> {'approved' if action == 'a' else 'declined'} by {query.from_user.mention}."
     await query.edit_message_text(text)
     await log(chat, text)
@@ -205,28 +205,28 @@ async def _antiban(_, update):
     try:
         await app.promote_chat_member(chat.id, admin.id,
                                       privileges=types.ChatAdministratorRights(can_manage_chat=False))
-        result, done = "demote kar diya", True
+        result, done = "demoted", True
         db.admin_list.pop(chat.id, None)
     except Exception:
-        result, done = "demote NAHI ho paya, turant action lo", False
+        result, done = "could NOT be demoted, act now", False
     if done:
         times.clear()
     tags = [x.user.mention async for x in app.get_chat_members(
         chat.id, filter=enums.ChatMembersFilter.ADMINISTRATORS) if not x.user.is_bot and x.user.id != admin.id]
-    await app.send_message(chat.id, f"⚠️ <b>Anti-ban</b>: {admin.mention} bulk ban kar raha hai, {result}.\n{' '.join(tags)}")
+    await app.send_message(chat.id, f"⚠️ <b>Anti-ban</b>: {admin.mention} is mass banning, {result}.\n{' '.join(tags)}")
 
 
 @app.on_message(cmd("antiban"))
 async def _antiban_status(_, m):
     ok = await has_right(m.chat.id, app.id, "can_restrict_members")
-    await m.reply_text(f"Anti-ban: <b>{'active' if ok else 'mujhe admin banao'}</b> (10 ban / 60s)")
+    await m.reply_text(f"Anti-ban: <b>{'active' if ok else 'make me an admin'}</b> (10 ban / 60s)")
 
 
 # ---------- fun ----------
 
 ACTIONS = {
     "hug": "hugged", "kiss": "kissed", "cuddle": "cuddled", "pat": "patted", "handhold": "held hands with",
-    "highfive": "high-fived", "poke": "poked", "slap": "slapped", "kill": "defeated", "bite": "bit",
+    "highfive": "high-fived", "poke": "poked", "slap": "slapped", "bite": "bit",
     "bonk": "bonked",
 }
 ASK = ("hug", "kiss", "cuddle")
@@ -238,10 +238,10 @@ async def _action(_, m):
     user, _rest = await target(m)
     name = m.command[0].lower()
     if not user or not m.from_user:
-        return await m.reply_text("Kisi par reply karo ya @username do.")
+        return await m.reply_text("Reply to someone or give a @username.")
     if name in ASK and user.id != m.from_user.id:
         return await m.reply_text(
-            f"{user.mention}, {m.from_user.mention} {name} karna chahta hai.",
+            f"{user.mention}, {m.from_user.mention} wants to {name} you.",
             reply_markup=types.InlineKeyboardMarkup([[buttons.btn(
                 "✔ Accept", "SUCCESS", callback_data=f"fun {name} {m.from_user.id} {user.id}")]]))
     await m.reply_text(f"{m.from_user.mention} {ACTIONS[name]} {user.mention} ✨")
@@ -251,7 +251,7 @@ async def _action(_, m):
 async def _action_cb(_, query):
     _c, name, sender, receiver = query.data.split()
     if query.from_user.id != int(receiver):
-        return await query.answer("Ye button aapke liye nahi.", show_alert=True)
+        return await query.answer("This button is not for you.", show_alert=True)
     await query.edit_message_text(
         f'<a href="tg://user?id={sender}">Friend</a> {ACTIONS[name]} {query.from_user.mention} ♡')
 
@@ -268,13 +268,13 @@ async def _pick(_, m):
     seen = sorted(await db.get_setting(m.chat.id, "seen") or [])
     name = m.command[0].lower()
     if not m.from_user or len(seen) < 2:
-        return await m.reply_text("Abhi kaafi members ne chat nahi ki.")
+        return await m.reply_text("Not enough members have chatted yet.")
     key = f"{m.chat.id}:{date.today()}:{name}:{m.from_user.id if name == 'waifu' else ''}"
     pool = [u for u in seen if name == "couple" or u != m.from_user.id]
     picked = random.Random(key).sample(pool, 2 if name == "couple" else 1)
     links = [f'<a href="tg://user?id={u.id}">{html.escape(u.first_name or "User")}</a>'
              for u in [await app.get_users(i) for i in picked]]
-    text = f"♡ Aaj ka couple: {' + '.join(links)}" if name == "couple" else f"♡ Aapka waifu: {links[0]}"
+    text = f"♡ Today's couple: {' + '.join(links)}" if name == "couple" else f"♡ Your waifu: {links[0]}"
     await m.reply_text(text)
 
 

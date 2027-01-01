@@ -201,7 +201,7 @@ async def _afk(m):
         afk = await db.get_setting(other.id, "afk")
         if afk and other.id != user.id:
             mins = int(time.time() - afk[1]) // 60
-            await m.reply_text(f"☾ {other.mention} {mins // 60}h {mins % 60}m se AFK hai. {html.escape(afk[0])}")
+            await m.reply_text(f"☾ {other.mention} {mins // 60}h {mins % 60}m AFK. {html.escape(afk[0])}")
 
 
 async def _clean_command(m):
@@ -274,7 +274,7 @@ async def _lock(_, m):
         return
     items = args(m).lower().split()
     if not items or any(i not in LOCKS for i in items):
-        return await m.reply_text("Item do. List: /locktypes")
+        return await m.reply_text("Give an item. List: /locktypes")
     locked = set(await db.get_setting(m.chat.id, "locks") or [])
     locked = locked | set(items) if m.command[0].lower() == "lock" else locked - set(items)
     await db.set_setting(m.chat.id, "locks", sorted(locked))
@@ -306,7 +306,7 @@ async def _filters(_, m):
         return
     word = args(m).lower()
     if name == "unfilterall":
-        return await m.reply_text("Sab filters delete karein?", reply_markup=types.InlineKeyboardMarkup([[
+        return await m.reply_text("Delete all filters?", reply_markup=types.InlineKeyboardMarkup([[
             buttons.btn("✔ Yes", "SUCCESS", callback_data="fclear")]]))
     if not word:
         return await m.reply_text("Use: <code>/filter keyword</code> (message par reply)")
@@ -318,7 +318,7 @@ async def _filters(_, m):
             rest = [f for f in saved if f[0] != word]
         data = pack(m, tail)
         if not data:
-            return await m.reply_text("Kis message ko save karun? Reply karo.")
+            return await m.reply_text("Reply to the message you want saved.")
         rest.append([word, data])
     await db.set_setting(m.chat.id, "filters", rest)
     await m.reply_text("Done ✅")
@@ -327,9 +327,9 @@ async def _filters(_, m):
 @app.on_callback_query(filters.regex("^fclear$") & ~app.bl_users)
 async def _fclear(_, query):
     if not await has_right(query.message.chat.id, query.from_user.id, "can_change_info"):
-        return await query.answer("Permission nahi hai.", show_alert=True)
+        return await query.answer("You don't have permission.", show_alert=True)
     await db.set_setting(query.message.chat.id, "filters", [])
-    await query.edit_message_text("Sab filters delete ho gaye ✅")
+    await query.edit_message_text("All filters deleted ✅")
 
 
 # ---------- blocklist (/blacklist pehle se sudo chat-blacklist hai) ----------
@@ -352,7 +352,7 @@ async def _blocklist(_, m):
         return await m.reply_text("Done ✅")
     if name == "unblocklistall":
         if not await is_owner(m.chat.id, m.from_user.id):
-            return await m.reply_text("Sirf group creator.")
+            return await m.reply_text("Group creator only.")
         words = []
     else:
         text = args(m)
@@ -363,7 +363,7 @@ async def _blocklist(_, m):
             new = [x.strip().lower() for x in (reply.text or "").splitlines() if x.strip()] if reply else []
         new = [w for w in new if w.strip("*")]
         if not new:
-            return await m.reply_text("Words do ya list par reply karo.")
+            return await m.reply_text("Give some words or reply to a list.")
         words = sorted(set(words) | set(new)) if name == "addblocklist" else [w for w in words if w not in new]
     await db.set_setting(m.chat.id, "blocklist", words)
     await m.reply_text("Done ✅")
@@ -388,7 +388,7 @@ async def _set(_, m):
     values = args(m).lower().split()
     value = values[0] if values else ""
     switch = {"on": True, "yes": True, "off": False, "no": False}
-    usage = f"Galat value. /help mein <code>/{name}</code> dekho."
+    usage = f"Invalid value. See <code>/{name}</code> in /help."
 
     if name == "flood":
         return await m.reply_text(
@@ -404,7 +404,7 @@ async def _set(_, m):
     elif name in ("setdelay", "editdelay", "mediadelay"):
         seconds = _span(value)
         if seconds is None:
-            return await m.reply_text("Range: <code>1m</code> se <code>6h</code>, ya <code>off</code>")
+            return await m.reply_text("Range: <code>1m</code> to <code>6h</code>, or <code>off</code>")
         for key in (["editdelay", "mediadelay"] if name == "setdelay" else [name]):
             await db.set_setting(chat, key, seconds)
     elif name in ("cleancommand", "keepcommand"):
@@ -416,7 +416,7 @@ async def _set(_, m):
             return
         if name == "setflood":
             if value not in ("off", "no") and not (value.isdecimal() and (int(value) == 0 or 3 <= int(value) <= 100)):
-                return await m.reply_text("3-100 ya off")
+                return await m.reply_text("3-100 or off")
             await db.set_setting(chat, "flood", int(value) if value.isdecimal() else 0)
         elif name == "setfloodtimer":
             span = duration(values[1]) if len(values) == 2 else None
@@ -440,13 +440,13 @@ async def _set(_, m):
 @app.on_message(cmd("permit", "unpermit", "permitlist"))
 async def _permit(_, m):
     if not m.from_user or not await is_owner(m.chat.id, m.from_user.id):
-        return await m.reply_text("Sirf group owner.")
+        return await m.reply_text("Group owner only.")
     users = await db.get_setting(m.chat.id, "permits") or []
     if m.command[0].lower() == "permitlist":
-        return await m.reply_text("\n".join(f"<code>{u}</code>" for u in users) or "List khali hai.")
+        return await m.reply_text("\n".join(f"<code>{u}</code>" for u in users) or "The list is empty.")
     user, _rest = await target(m)
     if not user:
-        return await m.reply_text("User par reply karo.")
+        return await m.reply_text("Reply to a user.")
     users = [u for u in users if u != user.id]
     if m.command[0].lower() == "permit":
         users.append(user.id)
