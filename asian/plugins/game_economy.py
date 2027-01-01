@@ -46,7 +46,11 @@ def amount_of(text: str) -> int:
     scale = 1000 if text.endswith("k") else 1
     text = text.removesuffix("k")
     if not text.isdecimal() or len(text) > 12:
+<<<<<<< HEAD
         raise GameError("Enter the amount as a number, like 500 or 5k.")
+=======
+        raise GameError("Amount number mein likho, jaise 500 ya 5k.")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
     return int(text) * scale
 
 
@@ -55,9 +59,15 @@ def game_command(func):
     @wraps(func)
     async def wrapper(_, m: types.Message):
         if not m.from_user:
+<<<<<<< HEAD
             return await m.reply_text("Turn off anonymous mode and try again.")
         if m.chat.type != enums.ChatType.PRIVATE and await db.get_setting(m.chat.id, "games_off"):
             return await m.reply_text("Games are closed in this group. An admin can use /open.")
+=======
+            return await m.reply_text("Anonymous mode band karke try karo.")
+        if m.chat.type != enums.ChatType.PRIVATE and await db.get_setting(m.chat.id, "games_off"):
+            return await m.reply_text("Is group mein games band hain. Admin /open kare.")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
         try:
             await func(_, m)
         except GameError as ex:
@@ -68,9 +78,15 @@ def game_command(func):
 async def other(m) -> tuple[types.User, str]:
     user, rest = await target(m)
     if not user:
+<<<<<<< HEAD
         raise GameError("Reply to someone or give a @username / ID.")
     if user.is_bot:
         raise GameError("You cannot play with a bot.")
+=======
+        raise GameError("Kisi par reply karo ya @username / ID do.")
+    if user.is_bot:
+        raise GameError("Bot ke saath nahi khel sakte.")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
     return user, rest
 
 
@@ -94,11 +110,19 @@ async def _bal(_, m):
     premium = eco.premium(u)
     lines = [
         f"💰 Coins: <b>${u['coins']:,}</b>", f"👛 Wallet: ${u['wallet']:,}", f"✨ XP: {u['xp']:,}",
+<<<<<<< HEAD
         f"🔪 Kills: {u['kills']:,}", f"💀 Status: {'dead' if u['dead_until'] > time.time() else 'alive'}",
     ]
     if m.command[0].lower() == "pfp":
         lines += [f"Kills today: {u['dkills']}/{eco.rule('kills_day', u)}",
                   f"Robs today: {u['drobs']}/{eco.rule('robs_day', u)}"]
+=======
+        f"🔪 Kills: {u['kills']:,}", f"💀 Haalat: {'mara hua' if u['dead_until'] > time.time() else 'zinda'}",
+    ]
+    if m.command[0].lower() == "pfp":
+        lines += [f"Aaj ke kills: {u['dkills']}/{eco.rule('kills_day', u)}",
+                  f"Aaj ke robs: {u['drobs']}/{eco.rule('robs_day', u)}"]
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
     badge = " 👑" if premium else ""
     await m.reply_text(f"{await tag(user)}{badge}\n<blockquote>" + "\n".join(lines) + "</blockquote>")
 
@@ -109,7 +133,11 @@ async def _kill(_, m):
     user, _rest = await other(m)
     coins, xp = await eco.kill(m.from_user.id, m.from_user.first_name, user.id, user.first_name)
     await m.reply_text(
+<<<<<<< HEAD
         f"🔪 {await tag(m.from_user)} killed {await tag(user)}!\n"
+=======
+        f"🔪 {await tag(m.from_user)} ne {await tag(user)} ko maar diya!\n"
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
         f"<blockquote>+${coins:,} · +{xp} XP</blockquote>")
 
 
@@ -118,11 +146,19 @@ async def _kill(_, m):
 async def _rob(_, m):
     user, rest = await other(m)
     if not rest:
+<<<<<<< HEAD
         raise GameError("Usage: reply with /rob 5000")
     got, xp = await eco.rob(
         m.from_user.id, m.from_user.first_name, user.id, user.first_name, amount_of(rest.split()[0]))
     await m.reply_text(
         f"🥷 {await tag(m.from_user)} robbed {await tag(user)}!\n"
+=======
+        raise GameError("Aise: reply karke /rob 5000")
+    got, xp = await eco.rob(
+        m.from_user.id, m.from_user.first_name, user.id, user.first_name, amount_of(rest.split()[0]))
+    await m.reply_text(
+        f"🥷 {await tag(m.from_user)} ne {await tag(user)} ko loot liya!\n"
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
         f"<blockquote>+${got:,} · +{xp} XP</blockquote>")
 
 
@@ -131,10 +167,17 @@ async def _rob(_, m):
 async def _give(_, m):
     user, rest = await other(m)
     if not rest:
+<<<<<<< HEAD
         raise GameError("Usage: reply with /give 500")
     got, tax = await eco.give(
         m.from_user.id, m.from_user.first_name, user.id, user.first_name, amount_of(rest.split()[0]))
     await m.reply_text(f"💸 {await tag(user)} received ${got:,} (tax ${tax:,}).")
+=======
+        raise GameError("Aise: reply karke /give 500")
+    got, tax = await eco.give(
+        m.from_user.id, m.from_user.first_name, user.id, user.first_name, amount_of(rest.split()[0]))
+    await m.reply_text(f"💸 {await tag(user)} ko ${got:,} mile (tax ${tax:,}).")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
 
 @app.on_message(command("protect", "protcat"))
@@ -142,9 +185,15 @@ async def _give(_, m):
 async def _protect(_, m):
     days = args(m).lower().removesuffix("d") or "1"
     if not days.isdecimal():
+<<<<<<< HEAD
         raise GameError("Usage: /protect 1d")
     cost = await eco.protect(m.from_user.id, m.from_user.first_name, int(days))
     await m.reply_text(f"🛡 {days} day protection is active (${cost:,}). Nobody can kill or rob you.")
+=======
+        raise GameError("Aise: /protect 1d")
+    cost = await eco.protect(m.from_user.id, m.from_user.first_name, int(days))
+    await m.reply_text(f"🛡 {days} din ki protection chalu (${cost:,}). Koi kill / rob nahi kar payega.")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
 
 @app.on_message(command("revive"))
@@ -152,7 +201,11 @@ async def _protect(_, m):
 async def _revive(_, m):
     user = (await other(m))[0] if m.reply_to_message or args(m) else m.from_user
     cost = await eco.revive(m.from_user.id, m.from_user.first_name, user.id, user.first_name)
+<<<<<<< HEAD
     await m.reply_text(f"❤️ {await tag(user)} is alive again (${cost:,}).")
+=======
+    await m.reply_text(f"❤️ {await tag(user)} phir se zinda (${cost:,}).")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
 
 @app.on_message(command("wallet"))
@@ -162,21 +215,36 @@ async def _wallet(_, m):
     if len(parts) == 2 and parts[0] in ("deposit", "withdraw"):
         u = await eco.wallet(m.from_user.id, m.from_user.first_name, parts[0], amount_of(parts[1]))
     elif parts:
+<<<<<<< HEAD
         raise GameError("Usage: /wallet deposit 500 or /wallet withdraw 500")
     else:
         u = await eco.user(m.from_user.id)
     await m.reply_text(f"👛 Wallet: <b>${u['wallet']:,}</b> · Coins: ${u['coins']:,}\n"
                        "<i>Money in the wallet cannot be robbed.</i>")
+=======
+        raise GameError("Aise: /wallet deposit 500 ya /wallet withdraw 500")
+    else:
+        u = await eco.user(m.from_user.id)
+    await m.reply_text(f"👛 Wallet: <b>${u['wallet']:,}</b> · Coins: ${u['coins']:,}\n"
+                       "<i>Wallet ka paisa rob nahi hota.</i>")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
 
 @app.on_message(command("check"))
 @game_command
 async def _check(_, m):
     if not eco.premium(await eco.user(m.from_user.id)):
+<<<<<<< HEAD
         raise GameError("/check is only for Premium users.")
     user, _rest = await other(m)
     left = (await eco.user(user.id))["protect_until"] - time.time()
     text = f"🛡 {int(left // 3600)}h {int(left % 3600 // 60)}m left" if left > 0 else "No protection."
+=======
+        raise GameError("/check sirf Premium ke liye hai.")
+    user, _rest = await other(m)
+    left = (await eco.user(user.id))["protect_until"] - time.time()
+    text = f"🛡 {int(left // 3600)}h {int(left % 3600 // 60)}m baaki" if left > 0 else "Protection nahi hai."
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
     await m.reply_text(f"{await tag(user)}: {text}")
 
 
@@ -184,15 +252,26 @@ async def _check(_, m):
 @game_command
 async def _setemoji(_, m):
     if not eco.premium(await eco.user(m.from_user.id)):
+<<<<<<< HEAD
         raise GameError("/setemoji is only for Premium users.")
+=======
+        raise GameError("/setemoji sirf Premium ke liye hai.")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
     parts = m.text.html.split(maxsplit=1)
     emoji = parts[1].strip() if len(parts) > 1 else ""
     visible = html.unescape(re.sub(r"<[^>]+>", "", emoji))
     if not visible or len(visible) > 8 or any(c.isascii() for c in visible):
+<<<<<<< HEAD
         raise GameError("Send a single emoji, like /setemoji 🔥 (reply to a friend's message to set theirs).")
     user = m.reply_to_message.from_user if m.reply_to_message else None
     await eco.set_emoji((user or m.from_user).id, emoji)
     await m.reply_text(f"{emoji} has been set ✅")
+=======
+        raise GameError("Sirf ek emoji do, jaise /setemoji 🔥 (dost ke liye uske message par reply karo).")
+    user = m.reply_to_message.from_user if m.reply_to_message else None
+    await eco.set_emoji((user or m.from_user).id, emoji)
+    await m.reply_text(f"{emoji} set ho gaya ✅")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
 
 @app.on_message(command("toprich", "topkill", "leaders"))
@@ -204,7 +283,11 @@ async def _top(_, m):
         value = f"{u[field]:,} kills" if field == "kills" else f"${u[field]:,}"
         badge = " 👑" if u.get("premium_until", 0) > time.time() else ""
         rows.append(f"{len(rows) + 1}. {mention(u['_id'], u.get('name'))}{badge} · {value}")
+<<<<<<< HEAD
     await m.reply_text(f"🏆 <b>{title}</b>\n<blockquote>" + ("\n".join(rows) or "Nobody yet.") + "</blockquote>")
+=======
+    await m.reply_text(f"🏆 <b>{title}</b>\n<blockquote>" + ("\n".join(rows) or "Abhi koi nahi.") + "</blockquote>")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
 
 @app.on_message(command("rank"))
@@ -212,13 +295,18 @@ async def _top(_, m):
 async def _rank(_, m):
     u = await eco.user(m.from_user.id)
     rank = await db.db.eco.count_documents({"coins": {"$gt": u["coins"]}}) + 1
+<<<<<<< HEAD
     await m.reply_text(f"📊 Your rank: <b>#{rank}</b> (${u['coins']:,})")
+=======
+    await m.reply_text(f"📊 Tumhari rank: <b>#{rank}</b> (${u['coins']:,})")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
 
 @app.on_message(command("claim", group_only=True))
 @game_command
 async def _claim(_, m):
     if await db.get_setting(m.chat.id, "claimed"):
+<<<<<<< HEAD
         raise GameError("This group's reward has already been claimed.")
     if await app.get_chat_members_count(m.chat.id) < RULES["claim_members"]:
         raise GameError(f"The group needs at least {RULES['claim_members']} members to claim.")
@@ -229,15 +317,34 @@ async def _claim(_, m):
     reward = RULES["claim_reward"]
     await eco.add(m.from_user.id, reward, m.from_user.first_name)
     await m.reply_text(f"🎉 ${reward:,} claimed!")
+=======
+        raise GameError("Is group ka reward pehle hi claim ho chuka hai.")
+    if await app.get_chat_members_count(m.chat.id) < RULES["claim_members"]:
+        raise GameError(f"Claim ke liye group mein kam se kam {RULES['claim_members']} members chahiye.")
+    async with eco.lock:  # do log ek saath claim na kar paye
+        if await db.get_setting(m.chat.id, "claimed"):
+            raise GameError("Is group ka reward pehle hi claim ho chuka hai.")
+        await db.set_setting(m.chat.id, "claimed", m.from_user.id)
+    reward = RULES["claim_reward"]
+    await eco.add(m.from_user.id, reward, m.from_user.first_name)
+    await m.reply_text(f"🎉 ${reward:,} claim ho gaye!")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
 
 @app.on_message(command("open", "close", group_only=True))
 async def _toggle(_, m):
     if not m.from_user or not await is_admin(m.chat.id, m.from_user.id):
+<<<<<<< HEAD
         return await m.reply_text("Only an admin can do this.")
     off = m.command[0].lower() == "close"
     await db.set_setting(m.chat.id, "games_off", off)
     await m.reply_text(f"🎮 Games are now {'closed' if off else 'open'}.")
+=======
+        return await m.reply_text("Ye sirf admin kar sakta hai.")
+    off = m.command[0].lower() == "close"
+    await db.set_setting(m.chat.id, "games_off", off)
+    await m.reply_text(f"🎮 Games {'band' if off else 'chalu'} ho gaye.")
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
 
 @app.on_message(filters.command(["addpremium", "rmpremium"]) & app.sudoers)
@@ -245,9 +352,15 @@ async def _premium(_, m):
     user, rest = await target(m)
     remove = m.command[0].lower() == "rmpremium"
     if not user or not (remove or rest.isdecimal() and 0 < int(rest) <= 3650):
+<<<<<<< HEAD
         return await m.reply_text("Usage: /addpremium @user 30 (days) · /rmpremium @user")
     until = await eco.set_premium(user.id, 0 if remove else int(rest))
     when = "has been removed" if remove else f"is active until {datetime.fromtimestamp(until, IST):%d %b %Y}"
+=======
+        return await m.reply_text("Aise: /addpremium @user 30 (din) · /rmpremium @user")
+    until = await eco.set_premium(user.id, 0 if remove else int(rest))
+    when = "hata diya" if remove else f"{datetime.fromtimestamp(until, IST):%d %b %Y} tak"
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
     logger.info("Premium %s: %s", user.id, when)
     await m.reply_text(f"👑 {mention(user.id, user.first_name)}: Premium {when}.")
 

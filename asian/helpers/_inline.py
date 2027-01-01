@@ -111,6 +111,7 @@ class Inline:
         self, _lang: dict, back: str = None, sudo: bool = False, page: int = 0, owner: bool = False,
         private: bool = False,
     ) -> types.InlineKeyboardMarkup:
+<<<<<<< HEAD
         """15 category per page. back=topic: help text ke neeche, usi page par wapas."""
         if back:
             return self.ikm([[
@@ -136,6 +137,30 @@ class Inline:
         )
         rows.append([first, self.btn("▷", "DANGER", callback_data=f"help page {(page + 1) % pages}")])
         return self.ikm(rows)
+=======
+        """Saari categories ek saath. back=topic: help text ke neeche."""
+        # sudo button sirf sudo ko, owner button sirf owner ko
+        hidden = {name for name, ok in (("sudo", sudo), ("owner", owner), ("uitext", owner)) if not ok}
+        parts = list(HELP_PARTS.values())
+        close = self.btn(label(_lang, "close"), "DANGER", callback_data="help close")
+        if back:
+            return self.ikm([[
+                self.btn(label(_lang, "back"), "PRIMARY", callback_data="help back"), close,
+            ]])
+
+        # har category ka apna alag button, seedha help menu mein
+        buttons = [
+            self.btn(label(_lang, key, symbol), "SUCCESS" if cb == "new" else None, callback_data=f"help {cb}")
+            for items in parts
+            for cb, key, symbol in items
+            if cb not in hidden
+        ]
+        rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
+        last = [close]
+        if private:
+            last.insert(0, self.btn(label(_lang, "back"), "PRIMARY", callback_data="help home"))
+        return self.ikm(rows + [last])
+>>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
 
     def lang_markup(self, _lang: str) -> types.InlineKeyboardMarkup:
         langs = lang.get_languages()
