@@ -55,8 +55,8 @@ class Config:
 
         # Look: naam, font, button rang, thumbnail rang
         self.BOT_NAME = (getenv("BOT_NAME") or "").strip()[:64]
-        self.FONT_STYLE = (getenv("FONT_STYLE") or "smallcaps").strip().lower()
-        self.BUTTON_COLORS = _bool("BUTTON_COLORS", True)
+        self.FONT_STYLE = (getenv("FONT_STYLE") or "normal").strip().lower()
+        self.BUTTON_COLORS = _bool("BUTTON_COLORS", False)
         self.THEME_COLOR = (getenv("THEME_COLOR") or "").strip()
 
         # Sab optional: khali chhoda to button nahi dikhega
@@ -89,7 +89,7 @@ class Config:
         # true = quote wale messages table card ban jate hain; false = sirf quote
         self.CARD_UI = self.RICH_UI and _bool("CARD_UI", False)
         self.LOADING = getenv("LOADING") or "🎧 🎶 ⚡ 🔥 💫 🥀"
-        self.START_ANIMATION = _bool("START_ANIMATION", True)
+        self.START_ANIMATION = _bool("START_ANIMATION", False)
         self.START_ANIMATED = self.START_IMG.split("?")[0].lower().endswith((".mp4", ".gif"))
 
         self.COOKIES_URL = [u for u in (getenv("COOKIES_URL") or "").split() if u.startswith("https://")]
