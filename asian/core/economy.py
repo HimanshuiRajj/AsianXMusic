@@ -56,17 +56,10 @@ def parse_rule(key: str, text: str) -> list[int]:
     need = len(_flat(DEFAULTS[key]))
     top = 100 if key in ("tax", "wallet_share") else 168 if key == "dead_hours" else 10**9
     if len(parts) != need or not all(p.isascii() and p.isdecimal() and int(p) <= top for p in parts):
-<<<<<<< HEAD
         raise GameError(f"{need} numbers required (0 to {top:,}), separated by spaces. Current: {rule_text(key)}")
     numbers = [int(p) for p in parts]
     if key in ("kill", "kill_xp", "rob_xp") and any(numbers[i] > numbers[i + 1] for i in (0, 2)):
         raise GameError("Order: normal-min normal-max premium-min premium-max (min must not exceed max).")
-=======
-        raise GameError(f"{need} number bhejo (0 se {top:,}), space se alag. Abhi: {rule_text(key)}")
-    numbers = [int(p) for p in parts]
-    if key in ("kill", "kill_xp", "rob_xp") and any(numbers[i] > numbers[i + 1] for i in (0, 2)):
-        raise GameError("Order: normal-min normal-max premium-min premium-max (min bada na ho).")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
     return numbers
 
 
@@ -117,11 +110,7 @@ class Economy:
             u.update(day=self.today(), dkills=0, drobs=0)
         return u
 
-<<<<<<< HEAD
     def _alive(self, u: dict, msg="You are dead right now. Use /revive.") -> None:
-=======
-    def _alive(self, u: dict, msg="Tum abhi mare hue ho. /revive karo.") -> None:
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
         if u["dead_until"] > self.now():
             raise GameError(msg)
 
@@ -129,11 +118,7 @@ class Economy:
         async with self.lock:
             u = await self.user(uid, name)
             if u["daily"] == self.today():
-<<<<<<< HEAD
                 raise GameError("You already claimed today's reward. Come back after midnight IST.")
-=======
-                raise GameError("Aaj ka reward le chuke ho. Kal aana (raat 12 baje IST ke baad).")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
             coins, xp = self.rule("daily", u), self.rule("daily_xp", u)
             u.update(daily=self.today(), coins=u["coins"] + coins, xp=u["xp"] + xp)
             await self.store.put(u)
@@ -149,17 +134,12 @@ class Economy:
         async with self.lock:
             u = await self.user(uid, name)
             if amount <= 0 or u["coins"] < amount:
-<<<<<<< HEAD
                 raise GameError(f"Not enough coins. Balance: ${u['coins']:,}")
-=======
-                raise GameError(f"Itne coins nahi hain. Balance: ${u['coins']:,}")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
             u["coins"] -= amount
             await self.store.put(u)
 
     async def kill(self, uid, name, tid, tname) -> tuple[int, int]:
         if uid == tid:
-<<<<<<< HEAD
             raise GameError("You cannot kill yourself.")
         async with self.lock:
             u, t = await self.user(uid, name), await self.user(tid, tname)
@@ -169,17 +149,6 @@ class Economy:
                 raise GameError("That user is protected 🛡")
             if u["dkills"] >= self.rule("kills_day", u):
                 raise GameError("You have reached today's kill limit.")
-=======
-            raise GameError("Khud ko nahi maar sakte.")
-        async with self.lock:
-            u, t = await self.user(uid, name), await self.user(tid, tname)
-            self._alive(u)
-            self._alive(t, "Wo pehle se mara hua hai.")
-            if t["protect_until"] > self.now():
-                raise GameError("Uske paas protection hai 🛡")
-            if u["dkills"] >= self.rule("kills_day", u):
-                raise GameError("Aaj ki kill limit khatam.")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
             coins = random.randint(*self.rule("kill", u))
             xp = random.randint(*self.rule("kill_xp", u))
             u.update(coins=u["coins"] + coins, xp=u["xp"] + xp, kills=u["kills"] + 1, dkills=u["dkills"] + 1)
@@ -190,30 +159,17 @@ class Economy:
 
     async def rob(self, uid, name, tid, tname, amount: int) -> tuple[int, int]:
         if uid == tid:
-<<<<<<< HEAD
             raise GameError("You cannot rob yourself.")
-=======
-            raise GameError("Khud ko nahi loot sakte.")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
         async with self.lock:
             u, t = await self.user(uid, name), await self.user(tid, tname)
             self._alive(u)
             if t["protect_until"] > self.now():
-<<<<<<< HEAD
                 raise GameError("That user is protected 🛡")
             if u["drobs"] >= self.rule("robs_day", u):
                 raise GameError("You have reached today's rob limit.")
             got = min(amount, self.rule("rob_cap", u), t["coins"])
             if got <= 0:
                 raise GameError("That user has no coins to rob.")
-=======
-                raise GameError("Uske paas protection hai 🛡")
-            if u["drobs"] >= self.rule("robs_day", u):
-                raise GameError("Aaj ki rob limit khatam.")
-            got = min(amount, self.rule("rob_cap", u), t["coins"])
-            if got <= 0:
-                raise GameError("Uske paas lootne layak coins nahi.")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
             xp = random.randint(*self.rule("rob_xp", u))
             u.update(coins=u["coins"] + got, xp=u["xp"] + xp, robs=u["robs"] + 1, drobs=u["drobs"] + 1)
             t["coins"] -= got
@@ -223,19 +179,11 @@ class Economy:
 
     async def give(self, uid, name, tid, tname, amount: int) -> tuple[int, int]:
         if uid == tid or amount <= 0:
-<<<<<<< HEAD
             raise GameError("Enter a valid amount and give it to someone else.")
         async with self.lock:
             u, t = await self.user(uid, name), await self.user(tid, tname)
             if u["coins"] < amount:
                 raise GameError(f"Not enough coins. Balance: ${u['coins']:,}")
-=======
-            raise GameError("Sahi amount do aur kisi doosre ko do.")
-        async with self.lock:
-            u, t = await self.user(uid, name), await self.user(tid, tname)
-            if u["coins"] < amount:
-                raise GameError(f"Itne coins nahi hain. Balance: ${u['coins']:,}")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
             tax = self.tax(u, amount)
             u["coins"] -= amount
             t["coins"] += amount - tax
@@ -247,21 +195,12 @@ class Economy:
         async with self.lock:
             u = await self.user(uid, name)
             if not 1 <= days <= self.rule("protect_days", u):
-<<<<<<< HEAD
                 raise GameError("Normal: /protect 1d · Premium: /protect 1d or 2d")
             if u["protect_until"] > self.now():
                 raise GameError("Protection is already active.")
             cost = RULES["protect_cost"] * days
             if u["coins"] < cost:
                 raise GameError(f"Protection ${cost:,} for protection. You don't have enough coins.")
-=======
-                raise GameError("Normal: /protect 1d · Premium: /protect 1d ya 2d")
-            if u["protect_until"] > self.now():
-                raise GameError("Protection pehle se chalu hai.")
-            cost = RULES["protect_cost"] * days
-            if u["coins"] < cost:
-                raise GameError(f"Protection ${cost:,} ki hai, coins kam hain.")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
             u.update(coins=u["coins"] - cost, protect_until=self.now() + days * DAY)
             await self.store.put(u)
             return cost
@@ -271,17 +210,10 @@ class Economy:
             u = await self.user(uid, name)
             t = u if uid == tid else await self.user(tid, tname)
             if t["dead_until"] <= self.now():
-<<<<<<< HEAD
                 raise GameError("That user is already alive.")
             cost = RULES["revive_cost"]
             if u["coins"] < cost:
                 raise GameError(f"Revive costs ${cost:,}. You don't have enough coins.")
-=======
-                raise GameError("Wo zinda hi hai.")
-            cost = RULES["revive_cost"]
-            if u["coins"] < cost:
-                raise GameError(f"Revive ${cost:,} ka hai, coins kam hain.")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
             u["coins"] -= cost
             t["dead_until"] = 0
             await self.store.put(u)
@@ -292,7 +224,6 @@ class Economy:
         async with self.lock:
             u = await self.user(uid, name)
             if amount <= 0:
-<<<<<<< HEAD
                 raise GameError("Enter a valid amount.")
             if action == "deposit":
                 if not self.premium(u):
@@ -300,24 +231,11 @@ class Economy:
                 room = (u["coins"] + u["wallet"]) * RULES["wallet_share"] // 100 - u["wallet"]
                 if amount > min(room, u["coins"]):
                     raise GameError(f"You can deposit at most ${max(min(room, u['coins']), 0):,} right now.")
-=======
-                raise GameError("Sahi amount do.")
-            if action == "deposit":
-                if not self.premium(u):
-                    raise GameError("Wallet mein daalna sirf Premium ke liye hai.")
-                room = (u["coins"] + u["wallet"]) * RULES["wallet_share"] // 100 - u["wallet"]
-                if amount > min(room, u["coins"]):
-                    raise GameError(f"Abhi zyada se zyada ${max(min(room, u['coins']), 0):,} daal sakte ho.")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
                 u["coins"] -= amount
                 u["wallet"] += amount
             else:
                 if amount > u["wallet"]:
-<<<<<<< HEAD
                     raise GameError(f"Your wallet only has ${u['wallet']:,}.")
-=======
-                    raise GameError(f"Wallet mein ${u['wallet']:,} hi hai.")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
                 u["wallet"] -= amount
                 u["coins"] += amount
             await self.store.put(u)

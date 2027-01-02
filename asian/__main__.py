@@ -32,27 +32,27 @@ async def idle():
     await stop_event.wait()
 
 MEMBER = {
-    "play": "🎵 Play audio", "vplay": "🎬 Play video", "mood": "🎭 Songs by mood", "now": "🎧 Current track",
-    "queue": "📜 Upcoming tracks", "id": "◉ User and chat ID", "info": "✦ User info", "song": "📥 Download a song", "lyrics": "📝 Find lyrics", "history": "🕘 Recently played",
-    "playlist": "💾 Your saved songs", "doctor": "🩺 Fix playback problems", "help": "📖 All commands",
+    "play": "Play audio", "vplay": "Play video", "mood": "Songs by mood", "now": "Current track",
+    "queue": "Upcoming tracks", "id": "User and chat ID", "info": "User info", "song": "Download a song", "lyrics": "Find lyrics", "history": "Recently played",
+    "playlist": "Your saved songs", "doctor": "Fix playback problems", "help": "All commands",
 }
 ADMIN = {
-    "pause": "⏸ Pause", "resume": "▶️ Resume", "skip": "⏭ Next track", "stop": "⏹ End stream",
-    "volume": "🔊 Volume 1-200", "sleep": "😴 Sleep timer", "autoplay": "♾ Autoplay on/off",
-    "settings": "⚙️ Chat settings",
-    "manage": "❖ Welcome and video chat alerts", "radio": "♾ Endless mix from a song", "speed": "⏩ Speed 0.5-2x", "eq": "🎚 EQ preset",
+    "pause": "Pause", "resume": "Resume", "skip": "Next track", "stop": "End stream",
+    "volume": "Volume 1-200", "sleep": "Sleep timer", "autoplay": "Autoplay on/off",
+    "settings": "Chat settings",
+    "manage": "Welcome and video chat alerts", "radio": "Endless mix from a song", "speed": "Speed 0.5-2x", "eq": "EQ preset",
 }
 PRIVATE = {
-    "start": "🚀 Start the bot", "help": "📖 All commands", "song": "📥 Download a song",
-    "lyrics": "📝 Find lyrics", "playlist": "💾 Your saved songs", "ping": "🏓 Bot status",
+    "start": "Start the bot", "help": "All commands", "song": "Download a song",
+    "lyrics": "Find lyrics", "playlist": "Your saved songs", "ping": "Bot status",
 }
 SUDO = {
-    "stats": "📊 Stats", "activevc": "📞 Active calls", "broadcast": "📣 Broadcast", "broadcasts": "📣 Edit sent broadcasts",
-    "maintenance": "🛠 Maintenance on/off", "ui": "❖ UI manager", "logs": "📄 Log file", "restart": "🔄 Restart",
+    "stats": "Stats", "activevc": "Active calls", "broadcast": "Broadcast", "broadcasts": "Edit sent broadcasts",
+    "maintenance": "Maintenance on/off", "ui": "UI manager", "logs": "Log file", "restart": "Restart",
 }
 OWNER = {
-    "logmanager": "≣ Log manager", "groups": "◉ Group status",
-    "setcookies": "🍪 Set YouTube cookies", "backup": "💾 Database backup",
+    "logmanager": "Log manager", "groups": "Group status",
+    "setcookies": "Set YouTube cookies", "backup": "Database backup",
 }
 
 

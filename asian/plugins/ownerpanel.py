@@ -68,19 +68,11 @@ def _ui_panel(page: str = "home", number: int = 0):
     elif page in ("media", "values"):
         source, code = (MEDIA, "m") if page == "media" else (VALUES, "v")
         rows = _rows([B(title, callback_data=f"ui {code} {key}") for key, title in source.items()])
-<<<<<<< HEAD
         text = "What do you want to change?"
     elif page == "rules":
         rows = _rows([B(f"{title}: {economy.rule_text(k)}", callback_data=f"ui r {k}")
                       for k, title in economy.TUNABLE.items()], 1)
         text = "🎮 <b>Game settings</b>\nTwo numbers: normal premium.\nFour numbers: normal-min max, premium-min max."
-=======
-        text = "Kya badalna hai?"
-    elif page == "rules":
-        rows = _rows([B(f"{title}: {economy.rule_text(k)}", callback_data=f"ui r {k}")
-                      for k, title in economy.TUNABLE.items()], 1)
-        text = "🎮 <b>Game settings</b>\nDo number ho to: normal premium.\nChaar ho to: normal-min max, premium-min max."
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
     else:
         rows = [
             [B("✎ Texts", callback_data="ui texts 0"), B("▣ Photos / video", callback_data="ui media")],
@@ -138,19 +130,11 @@ async def _ui_cb(_, query: types.CallbackQuery):
     if action == "m":
         return await _ask(query, "media", data[2], f"<b>{MEDIA[data[2]]}</b>: send the new file.")
     if action == "v":
-<<<<<<< HEAD
         return await _ask(query, "value", data[2], f"<b>{VALUES[data[2]]}</b>: send the new value.")
     if action == "r" and data[2] in economy.TUNABLE:
         key = data[2]
         return await _ask(query, "rule", key, f"<b>{economy.TUNABLE[key]}</b> current: <code>{economy.rule_text(key)}</code>\n"
                           "Send the new numbers.")
-=======
-        return await _ask(query, "value", data[2], f"<b>{VALUES[data[2]]}</b>: nayi value bhejo.")
-    if action == "r" and data[2] in economy.TUNABLE:
-        key = data[2]
-        return await _ask(query, "rule", key, f"<b>{economy.TUNABLE[key]}</b> abhi: <code>{economy.rule_text(key)}</code>\n"
-                          "Naye number bhejo.")
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
     if action in ("ui_color_main", "ui_color_other"):
         order = list(COLORS)
         now = getattr(config, ui.FIELDS[action])
@@ -169,7 +153,7 @@ async def _ui_cb(_, query: types.CallbackQuery):
 POPUPS = {
     "not_yours", "not_playing", "dl_not_found", "user_no_perms", "processing", "play_already_paused",
     "play_not_paused", "lang_same", "lang_change", "playlist_only_yt", "playlist_exists", "playlist_full",
-    "playlist_added", "playlist_empty", "group_only", "gcast_active", "done",
+    "playlist_added", "playlist_empty", "group_only", "gcast_active", "done", "resume_owner_only",
 }
 
 
@@ -262,11 +246,7 @@ async def _apply(m, kind: str, key: str) -> str | None:
         await ui.load()
     elif kind == "rule":
         if not _is_owner(m.from_user):
-<<<<<<< HEAD
             return "Only the owner can change game settings."
-=======
-            return "Game settings sirf owner badal sakta hai."
->>>>>>> c66cab2727bcef133053106b99abeff1a1d373b5
         saved = dict(await db.get_setting(0, "game_rules") or {})
         if reset:
             saved.pop(key, None)
